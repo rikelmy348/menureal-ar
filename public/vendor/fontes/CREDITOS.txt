@@ -5,3 +5,4 @@ bricolage-grotesque.woff2  Copyright 2022 The Bricolage Grotesque Project Author
 playfair-display.woff2     Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), Reserved Font Name "Playfair Display"
 fredoka.woff2              Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
 lora.woff2                 Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), Reserved Font Name "Lora"
+inter.woff2, inter-ext.woff2 — Inter (The Inter Project Authors), SIL Open Font License 1.1 — via @fontsource-variable/inter 5.1.0

@@ -38,13 +38,14 @@
 
   var TIPOS_PIX = [['cpf', 'CPF'], ['cnpj', 'CNPJ'], ['telefone', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Chave aleatória']];
 
-  // Demonstração: loja de móveis. Os modelos 3D são de móveis reais (Wayfair, via Khronos
-  // glTF Sample Assets; créditos em assets/moveis/CREDITOS.txt). Preços FICTÍCIOS.
+  // Demonstração: uma vitrine com produtos de vários segmentos. Os modelos 3D são de produtos
+  // reais (Shopify, Wayfair e Microsoft, via Khronos glTF Sample Assets; créditos em
+  // assets/demo/CREDITOS.txt e assets/moveis/CREDITOS.txt). Preços FICTÍCIOS.
   // Medidas em centímetros: largura (X), profundidade (Z), altura (Y) — as do próprio produto.
   var PADRAO = {
     padaria: {
-      nome: 'Casa & Sala Móveis',
-      slogan: 'Veja na sua casa antes de comprar',
+      nome: 'Vitrine Demonstração',
+      slogan: 'Gire, aproxime e veja no seu espaço',
       abre: '09:00',
       fecha: '18:00',
       dias: [1, 2, 3, 4, 5, 6],
@@ -52,21 +53,29 @@
       tipo: 'produtos',
       pedido: { entrega: true, retirada: true, taxa: 0, bairros: [], minimo: 0, tempo: '', endereco: '', pix: { tipo: 'email', chave: '', nome: '', cidade: '' } }
     },
-    categorias: ['Sofás', 'Poltronas', 'Puffs', 'Decoração'],
+    categorias: ['Calçados', 'Móveis', 'Eletrônicos', 'Esportes', 'Decoração'],
     produtos: [
-      { id: 'sofa-veludo', nome: 'Sofá 3 lugares Veludo', categoria: 'Sofás', preco: 3899,
+      { id: 'tenis', nome: 'Tênis de Corrida', categoria: 'Calçados', preco: 349,
+        descricao: 'Cabedal em malha respirável e solado de espuma. Três cores: gire e troque na hora.',
+        dim: { largura: 29.8, profundidade: 11.6, altura: 15.3 }, modelo: 'assets/demo/tenis.glb', ilustrativo: false,
+        ingredientes: 'Malha têxtil, solado em espuma, cadarço de poliéster' },
+      { id: 'sofa-veludo', nome: 'Sofá 3 lugares Veludo', categoria: 'Móveis', preco: 3899,
         descricao: 'Veludo macio, braços curvos e pés dourados. Escolha a cor e veja na sua sala.',
         dim: { largura: 218.8, profundidade: 102.3, altura: 78.8 }, modelo: 'assets/moveis/sofa-veludo.glb', ilustrativo: false,
         ingredientes: 'Estrutura em madeira, espuma D33, tecido veludo, pés em metal dourado' },
-      { id: 'poltrona', nome: 'Poltrona Concha', categoria: 'Poltronas', preco: 1490,
+      { id: 'poltrona', nome: 'Poltrona Concha', categoria: 'Móveis', preco: 1490,
         descricao: 'Encosto envolvente em veludo. Duas cores à escolha.',
         dim: { largura: 82.7, profundidade: 57, altura: 68.6 }, modelo: 'assets/moveis/poltrona.glb', ilustrativo: false,
         ingredientes: 'Veludo, espuma, pés em madeira' },
-      { id: 'poltrona-damasco', nome: 'Poltrona Damasco', categoria: 'Poltronas', preco: 1690,
-        descricao: 'Tecido adamascado roxo e dourado, para dar destaque ao ambiente.',
-        dim: { largura: 82.9, profundidade: 57.2, altura: 68.7 }, modelo: 'assets/moveis/poltrona-damasco.glb', ilustrativo: false,
-        ingredientes: 'Tecido adamascado, espuma, pés em madeira' },
-      { id: 'puff-seda', nome: 'Puff Redondo Seda', categoria: 'Puffs', preco: 590,
+      { id: 'radio', nome: 'Rádio Portátil', categoria: 'Eletrônicos', preco: 279,
+        descricao: 'Rádio com alça e antena. Veja os botões e o acabamento de perto.',
+        dim: { largura: 31.5, profundidade: 32, altura: 31 }, modelo: 'assets/demo/radio.glb', ilustrativo: false,
+        ingredientes: 'Plástico ABS, alto-falantes laterais, antena telescópica' },
+      { id: 'garrafa', nome: 'Garrafa Térmica 750 ml', categoria: 'Esportes', preco: 129,
+        descricao: 'Aço inoxidável com capa protetora. Mantém a bebida gelada por horas.',
+        dim: { largura: 10.9, profundidade: 10.9, altura: 26 }, modelo: 'assets/demo/garrafa.glb', ilustrativo: false,
+        ingredientes: 'Aço inoxidável, capa de silicone, tampa rosqueável' },
+      { id: 'puff-seda', nome: 'Puff Redondo Seda', categoria: 'Decoração', preco: 590,
         descricao: 'Puff baixo, de 61 cm, que serve de apoio ou assento extra.',
         dim: { largura: 61, profundidade: 61, altura: 19.8 }, modelo: 'assets/moveis/puff-seda.glb', ilustrativo: false,
         ingredientes: 'Tecido acetinado, enchimento em fibra' },
@@ -166,7 +175,7 @@
     }).filter(Boolean).slice(0, 200);
   }
   var TIPOS_FOTO = { frente: 'Frente', lateral: 'Lateral', traseira: 'Traseira', perspectiva: 'Perspectiva', detalhe: 'Detalhe / acabamento', ambiente: 'Ambiente (ilustrativa)', outra: 'Outra' };
-  var COR_PADRAO = '#1F1E1B', DESTAQUE_PADRAO = '#D8B78E';
+  var COR_PADRAO = '#0B0B0C', DESTAQUE_PADRAO = '#E2B15B';
   // Compatibilidade: 3D precisa de WebGL (diferente de RA, que é WebXR/ARCore/Quick Look).
   // Sem WebGL, o cliente vê as fotos e as medidas; com pouca memória, a lista usa fotos (mais leve).
   var SEM_3D = (function () { try { var c = document.createElement('canvas'); return !(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return true; } })();
@@ -247,6 +256,7 @@
         adicionais: lerAdicionais(x.adicionais),   // opcionais com preço (ex.: montagem, pés de outra cor)
         versao: String(x.versao || '').trim().slice(0, 30),   // nome da versão principal (quando há outras versões)
         esgotado: x.esgotado === true, // acabou hoje: aparece, mas não dá para pedir
+        oculto: x.oculto === true,     // rascunho: só a loja vê (não aparece na vitrine)
         foto: /^api\/arquivo\/imagens\/[\w\/.-]+$/.test(String(x.foto || '')) ? String(x.foto) : '',   // produto ainda sem 3D
         pontos: lerPontos(x.pontos),            // pontos de informação no 3D (ex.: "tecido impermeável")
         pontosDe: String(x.pontosDe || ''),      // o 3D em que os pontos foram marcados
@@ -550,6 +560,8 @@
     $('#slogan-padaria').textContent = p.slogan;
     document.title = LOJA ? p.nome + ' — ' + (ehAlimento() ? 'Cardápio' : 'Catálogo') : 'MenuReal AR — ' + p.nome;
     aplicarVisual(p);
+    var hz = $('#hero-zap'), zap = LOJA ? zapDaLoja() : '';
+    if (hz) { hz.hidden = !zap; if (zap) hz.href = 'https://wa.me/' + zap + '?text=' + encodeURIComponent('Olá! Vi a vitrine da ' + p.nome + ' e quero saber mais.'); }
     $('#horario-texto').textContent = p.dias.length ? diasTexto(p.dias) + ' · ' + horaTexto(p.abre) + ' às ' + horaTexto(p.fecha) + (LOJA ? '' : ' (horário demonstrativo)') : '';
     $('#selo-texto').textContent = (ehAlimento() ? 'Cardápio' : 'Catálogo') + ' em 3D e no tamanho real';
     $('#busca').placeholder = ehAlimento() ? 'Buscar no cardápio…' : (LOJA ? 'Buscar produto ou “até 2 m”…' : 'Buscar sofá ou “até 2 m”…');
@@ -560,6 +572,7 @@
     if (nota) nota.hidden = true;          // as explicações agora ficam no "Como usar" (?)
     $('#landing').hidden = !!LOJA;
     $('#landing-fim').hidden = !!LOJA;
+    document.body.classList.toggle('pagina-inicial', !LOJA);
     $('.hero').hidden = !LOJA;
     var aberto = estaAberto(p) && !p.pedido.pausado;
     var st = $('#status-horario');
@@ -576,7 +589,8 @@
     var trilho = $('#categorias');
     var cats = ['Todos'].concat(CATEGORIAS);
     trilho.innerHTML = cats.map(function (c) {
-      var n = c === 'Todos' ? dados.produtos.length : dados.produtos.filter(function (p) { return p.categoria === c; }).length;
+      var vis = dados.produtos.filter(function (p) { return !p.oculto; });
+      var n = c === 'Todos' ? vis.length : vis.filter(function (p) { return p.categoria === c; }).length;
       return '<button class="chip" role="tab" type="button" data-cat="' + esc(c) + '" aria-selected="' + (filtro.cat === c) + '">' +
         esc(c) + ' <span class="chip__n">' + n + '</span></button>';
     }).join('');
@@ -696,6 +710,7 @@
     buscaMed = lido.med;
     var palavras = semAcento(lido.texto.trim()).split(/\s+/).filter(Boolean);
     semMedida = dados.produtos.filter(function (p) {
+      if (p.oculto) return false;
       if (filtro.cat !== 'Todos' && p.categoria !== filtro.cat) return false;
       if (!palavras.length) return true;
       var hay = semAcento(p.nome + ' ' + p.descricao + ' ' + p.categoria + ' ' + (p.ingredientes || ''));
@@ -764,7 +779,7 @@
     var grade = $('#grade');
     var q = filtro.q.trim();
     if (!lista.length && buscaMed) {
-      grade.innerHTML = '<div class="vazio"><strong>Nenhum móvel com ' + esc(descMedidas(buscaMed)) + '</strong>' + esc(maisPerto(buscaMed)) +
+      grade.innerHTML = '<div class="vazio"><strong>Nenhum produto com ' + esc(descMedidas(buscaMed)) + '</strong>' + esc(maisPerto(buscaMed)) +
         '<button class="btn btn--contorno vazio__btn" type="button" data-limpar-med>Limpar medidas</button></div>';
     } else if (!lista.length) {
       grade.innerHTML = q
@@ -775,7 +790,7 @@
       $$('model-viewer', grade).forEach(ligarCardViewer);
     }
     $('#resultado').textContent = buscaMed
-      ? (lista.length ? lista.length + (lista.length === 1 ? ' móvel' : ' móveis') + ' com ' + descMedidas(buscaMed) : '')
+      ? (lista.length ? lista.length + (lista.length === 1 ? ' produto' : ' produtos') + ' com ' + descMedidas(buscaMed) : '')
       : q ? lista.length + (lista.length === 1 ? ' produto encontrado' : ' produtos encontrados') : '';
     sincronizarMedidas();
   }
@@ -1065,7 +1080,7 @@
   function entrarRaioX() {
     if (modo3d === 'raiox' || !produtoAtual) return;
     var fonte = fonteRaioX(produtoAtual), mv = mvAtual();
-    if (!fonte || !mv || !mv.loaded) { dicaBarra('O Raio-X não está disponível para este móvel.'); return; }
+    if (!fonte || !mv || !mv.loaded) { dicaBarra('O Raio-X não está disponível para este produto.'); return; }
     if (galV.i >= 0) mostrarFotoViewer(-1);
     modo3d = 'raiox'; marcarModo();
     $('#dim-card').hidden = true;
@@ -1153,7 +1168,7 @@
     var movTxt = pc.mov === 'gaveta' ? (pc.aberto ? 'Fechar gaveta' : 'Abrir gaveta') : pc.mov ? (pc.aberto ? 'Fechar porta' : 'Abrir porta') : '';
     var dados = [pc.material, medidaPeca(pc.medidas)].filter(Boolean);
     box.innerHTML = '<div class="rx-info__cab"><span class="rx-info__tipo">' + esc(pc.tipoNome) + '</span>' +
-        '<button type="button" class="rx-info__x" data-rx="limpar" aria-label="Voltar para o móvel inteiro">' + ICONES.fechar + '</button></div>' +
+        '<button type="button" class="rx-info__x" data-rx="limpar" aria-label="Voltar para o produto inteiro">' + ICONES.fechar + '</button></div>' +
       '<strong class="rx-info__nome">' + esc(pc.nome) + '</strong>' +
       (pc.grupo ? '<small class="rx-info__grupo">' + esc(pc.grupo) + '</small>' : '') +
       (pc.desc ? '<p class="rx-info__desc">' + esc(pc.desc) + '</p>' : '') +
@@ -1198,10 +1213,10 @@
     if (acao === 'animacoes') { alternarPop($('#rx-clipes'), b); return; }
     fecharPops();
     if (acao === 'cheia') { alternarTelaCheia(); return; }
-    if (acao === 'centro') { if (rx) rx.centralizar(); else centralizarPresenca(); dicaBarra('Móvel centralizado'); return; }
+    if (acao === 'centro') { if (rx) rx.centralizar(); else centralizarPresenca(); dicaBarra('Produto centralizado'); return; }
     if (rx) {
       if (acao === 'explodir') {
-        if (!rx.temExplosao) { dicaBarra('A vista explodida ainda não está disponível para este móvel.'); return; }
+        if (!rx.temExplosao) { dicaBarra('A vista explodida ainda não está disponível para este produto.'); return; }
         var on = b.getAttribute('aria-pressed') !== 'true';
         b.setAttribute('aria-pressed', String(on));
         if (on) { $('#rx-explodir').hidden = false; rx.explodir(Number($('#rx-intens').value) / 100 || 1); if ($('#rx-intens').value === '0') { $('#rx-intens').value = 100; rx.explodir(1); } }
@@ -1389,7 +1404,7 @@
     var ox = (W - largTotal * k) / 2, oy = 10;
     var ex = ox + (largTotal - L) / 2 * k, mx = ox + (largTotal - ml) / 2 * k;
     var cor = classe === 'nao' ? 'var(--rosa)' : 'var(--verde)';
-    return '<svg class="cabe__planta" viewBox="0 0 ' + W + ' ' + Math.round(H) + '" role="img" aria-label="Planta vista de cima do espaço com o móvel">' +
+    return '<svg class="cabe__planta" viewBox="0 0 ' + W + ' ' + Math.round(H) + '" role="img" aria-label="Planta vista de cima do espaço com o produto">' +
       '<rect x="' + ex + '" y="' + oy + '" width="' + (L * k) + '" height="' + (esp * k) + '" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"' + (P ? '' : ' stroke-dasharray="5 4"') + ' rx="2"/>' +
       '<line x1="' + ex + '" y1="' + oy + '" x2="' + (ex + L * k) + '" y2="' + oy + '" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>' +
       '<rect x="' + mx + '" y="' + (oy + 2) + '" width="' + (ml * k) + '" height="' + (mp * k) + '" fill="' + cor + '" fill-opacity=".28" stroke="' + cor + '" stroke-width="2" rx="4"/>' +
@@ -1437,7 +1452,7 @@
   $('#viewer-compartilhar').addEventListener('click', function () {
     if (!produtoAtual) return;
     var url = linkProduto(produtoAtual.id), t = produtoAtual.nome + ' — ' + dados.padaria.nome;
-    if (navigator.share) { navigator.share({ title: t, text: 'Olha este móvel: ' + produtoAtual.nome, url: url }).catch(function () {}); return; }
+    if (navigator.share) { navigator.share({ title: t, text: 'Olha este produto: ' + produtoAtual.nome, url: url }).catch(function () {}); return; }
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { toast('Link copiado'); }).catch(function () { prompt('Copie o link:', url); });
   });
   function abrirViewerProduto(p, modo) {
@@ -1544,7 +1559,7 @@
       $('#palco-modos').hidden = !fonteRaioX(p);
       marcarModo();
       atualizarAvisoAR();
-      if (pontosValidos(p, ef).length) toast('Toque nos números no 3D para ver os detalhes do móvel.');
+      if (pontosValidos(p, ef).length) toast('Toque nos números no 3D para ver os detalhes do produto.');
     });
     mv.addEventListener('error', function () {
       $('#barra-presenca').hidden = true; $('#palco-modos').hidden = true;
@@ -1606,7 +1621,7 @@
   function nomeCor(v) { return CORES_PT[String(v).toLowerCase()] || v; }
   // Cores prontas para o lojista (tecidos, laca e madeiras mais vendidos)
   var PALETA_CORES = {
-    'Off-white': '#ECE6DA', 'Areia': '#D9C9AE', 'Bege': '#C9B392', 'Linho': '#B9A98E', 'Fendi': '#A39684', 'Cinza-claro': '#B7B7B3', 'Cinza': '#8E8E8B', 'Grafite': '#4A4B4D', 'Preto': '#232323',
+    'Rosa': '#D9A4A2', 'Off-white': '#ECE6DA', 'Areia': '#D9C9AE', 'Bege': '#C9B392', 'Linho': '#B9A98E', 'Fendi': '#A39684', 'Cinza-claro': '#B7B7B3', 'Cinza': '#8E8E8B', 'Grafite': '#4A4B4D', 'Preto': '#232323',
     'Caramelo': '#A8723D', 'Terracota': '#B5653E', 'Mostarda': '#C99A2E', 'Rosé': '#D4A5A0', 'Vinho': '#6E2A35', 'Verde-musgo': '#6B7350', 'Verde': '#4F6E58', 'Azul': '#4F6F8F', 'Azul-marinho': '#2E3B55',
     'Branco': '#EEEEEA', 'Freijó': '#A6754A', 'Nogueira': '#6A4A33', 'Carvalho': '#C8A77C', 'Marrom': '#5C3E2E',
     'Tabaco': '#4E4039', 'Barcelona': '#E8E6E1', 'Nogal': '#8C5E3E'
@@ -1794,7 +1809,7 @@
     if (fa.etapa === 'foto') {
       corpo.innerHTML =
         '<p style="margin-top:0">Veja <strong>' + esc(fa.p.nome) + '</strong> numa foto do lugar onde ele vai ficar, no tamanho certo.</p>' +
-        '<ol class="passos casa-passos"><li>Fique de frente para o lugar, com o celular na altura do peito.</li><li>Mostre o chão e a parede onde o móvel vai ficar.</li><li>Tire a foto com o lugar bem iluminado.</li></ol>' +
+        '<ol class="passos casa-passos"><li>Fique de frente para o lugar, com o celular na altura do peito.</li><li>Mostre o lugar onde o produto vai ficar.</li><li>Tire a foto com o lugar bem iluminado.</li></ol>' +
         '<label class="btn btn--primario btn--bloco casa-btn-arq">Tirar foto agora<input type="file" accept="image/*" capture="environment" data-casa-arq hidden></label>' +
         '<label class="btn btn--contorno btn--bloco casa-btn-arq">Escolher foto da galeria<input type="file" accept="image/*" data-casa-arq hidden></label>';
       rod.innerHTML = '';
@@ -1802,7 +1817,7 @@
     }
     if (fa.etapa === 'ref') {
       corpo.innerHTML =
-        '<p style="margin-top:0"><strong>Marque algo que você sabe a medida</strong>, no lugar onde o móvel vai ficar: a largura da parede, uma porta, um piso. Arraste as duas bolinhas até as pontas.</p>' +
+        '<p style="margin-top:0"><strong>Marque algo que você sabe a medida</strong>, no lugar onde o produto vai ficar: a largura da parede, uma porta, um piso. Arraste as duas bolinhas até as pontas.</p>' +
         '<div class="casa-palco" id="casa-palco"><img src="' + fa.foto.url + '" alt="Sua foto" draggable="false">' +
           '<svg class="casa-ref" id="casa-ref" viewBox="0 0 ' + fa.foto.w + ' ' + fa.foto.h + '" preserveAspectRatio="none"></svg></div>' +
         '<div class="casa-medida">' + campo('Quanto mede essa linha?', '<span class="casa-cm"><input id="casa-cm" type="text" inputmode="decimal" placeholder="ex.: 240" autocomplete="off"> cm</span>') + '</div>' +
@@ -1813,17 +1828,17 @@
     }
     // etapa 'mover'
     corpo.innerHTML =
-      '<div class="casa-palco" id="casa-palco"><img src="' + fa.foto.url + '" alt="Sua foto com o móvel" draggable="false">' +
+      '<div class="casa-palco" id="casa-palco"><img src="' + fa.foto.url + '" alt="Sua foto com o produto" draggable="false">' +
         '<div class="casa-sombra" id="casa-sombra"></div><img class="casa-movel" id="casa-movel" alt="' + esc(fa.p.nome) + '" draggable="false" hidden>' +
         '<div class="casa-carregando" id="casa-carregando"><div class="spinner" aria-hidden="true"></div></div></div>' +
-      '<p class="mini casa-dica">' + (fa.ref.aprox ? '⚠ Tamanho aproximado (sem medida de referência). ' : '') + 'Arraste o móvel para posicionar.</p>' +
+      '<p class="mini casa-dica">' + (fa.ref.aprox ? '⚠ Tamanho aproximado (sem medida de referência). ' : '') + 'Arraste o produto para posicionar.</p>' +
       '<div class="casa-ctrl">' +
         '<button type="button" class="btn btn--sec btn--p" data-casa-girar="-30" aria-label="Girar para a esquerda">↺ Girar</button>' +
         '<button type="button" class="btn btn--sec btn--p" data-casa-girar="30" aria-label="Girar para a direita">Girar ↻</button>' +
         '<button type="button" class="btn btn--fantasma btn--p" data-casa-refazer>Refazer medida</button>' +
       '</div>' +
       '<label class="campo casa-slider"><span>Ângulo da foto <small>(de frente ↔ de cima)</small></span><input type="range" id="casa-phi" min="60" max="88" value="' + (148 - fa.phi) + '"></label>' +
-      '<label class="campo casa-slider"><span>Ajuste do tamanho <small>(se o móvel ficar mais à frente ou ao fundo)</small></span><input type="range" id="casa-ajuste" min="70" max="130" value="' + Math.round(fa.ajuste * 100) + '"></label>' +
+      '<label class="campo casa-slider"><span>Ajuste do tamanho <small>(se o produto ficar mais à frente ou ao fundo)</small></span><input type="range" id="casa-ajuste" min="70" max="130" value="' + Math.round(fa.ajuste * 100) + '"></label>' +
       '<label class="campo casa-slider"><span>Luz</span><input type="range" id="casa-luz" min="60" max="140" value="' + Math.round(fa.luz * 100) + '"></label>' +
       '<div class="casa-render" aria-hidden="true"><model-viewer id="casa-mv" src="' + esc(urlModelo(fa.modelo)) + '" loading="eager" interaction-prompt="none" environment-image="' + esc(ESTUDIO()) + '" tone-mapping="neutral" shadow-intensity="0" field-of-view="18deg" camera-orbit="' + fa.theta + 'deg ' + fa.phi + 'deg auto" style="background:transparent"></model-viewer></div>';
     rod.innerHTML = '<div class="linha-acoes plan-rod"><button class="btn btn--contorno btn--p" type="button" data-casa-baixar>Baixar imagem</button><button class="btn btn--primario" type="button" data-casa-compartilhar>Compartilhar</button></div>';
@@ -1889,7 +1904,7 @@
         var im = $('#casa-movel'); im.src = fa.sprite.url; im.hidden = false;
         if (car) car.hidden = true;
         if (!fa.registrado) { fa.registrado = true; registrar('ar', fa.p.id); }
-      }).catch(function () { if (car) car.innerHTML = '<p>Não deu para mostrar o móvel. Tente de novo.</p>'; });
+      }).catch(function () { if (car) car.innerHTML = '<p>Não deu para mostrar o produto. Tente de novo.</p>'; });
     }, 120); }); });
   }
   function tamanhoNaFoto() {   // largura do móvel em pixels da foto
@@ -2087,6 +2102,7 @@
     var c = $('#contador-carrinho');
     c.hidden = n === 0;
     c.textContent = n;
+    $('#btn-carrinho').classList.toggle('tem-itens', n > 0);
     $('#btn-carrinho').setAttribute('aria-label', 'Abrir pedido (' + n + (n === 1 ? ' item' : ' itens') + ')');
     if (pular) { c.classList.remove('pulo'); void c.offsetWidth; c.classList.add('pulo'); }
   }
@@ -2129,7 +2145,7 @@
           ? '<button class="btn btn--sec btn--bloco combo-btn" type="button" id="ver-combo">' + ICONES.ar + 'Ver o pedido na mesa (3D)</button>' +
             '<p class="mini">Mostra os itens do pedido juntos, lado a lado, no tamanho real.</p>'
           : '<button class="btn btn--sec btn--bloco combo-btn" type="button" id="montar-ambiente">' + ICONES.ar + 'Montar o ambiente (3D)</button>' +
-            '<p class="mini">Arrume os móveis do ' + orc() + ' como na sua sala e veja todos juntos na câmera, no tamanho real.</p>')
+            '<p class="mini">Arrume os produtos do ' + orc() + ' como na sua sala e veja todos juntos na câmera, no tamanho real.</p>')
         : '');
     var total = totalCarrinho(), cfg = dados.padaria.pedido, sit = situacaoPedidos();
     var esgot = itens.some(function (i) { return i.p.esgotado; });
@@ -2235,7 +2251,7 @@
   function renderAmbiente() {
     var pc = amb.pecas[amb.sel];
     $('#ambiente-corpo').innerHTML =
-      '<p class="mini" style="margin-top:0">Vista de cima. <strong>Arraste os móveis</strong> para arrumar. Cada quadrado tem 50 cm. A linha grossa é a frente do móvel.</p>' +
+      '<p class="mini" style="margin-top:0">Vista de cima. <strong>Arraste os produtos</strong> para arrumar. Cada quadrado tem 50 cm. A linha grossa é a frente de cada um.</p>' +
       '<div class="amb-palco">' + svgAmbiente() + '</div>' +
       '<div class="amb-sel"><span>' + (pc ? '<strong>' + esc(pc.nome) + '</strong> ' + Math.round(pegada(pc).w) + ' × ' + Math.round(pegada(pc).d) + ' cm' : '') + '</span>' +
         '<button class="btn btn--sec btn--p" type="button" id="amb-girar">↻ Girar</button></div>' +
@@ -2591,17 +2607,20 @@
     return '<label class="campo">' + rotulo + html + (ajuda ? '<small>' + ajuda + '</small>' : '') + '</label>';
   }
 
+  var loginInicio = false;   // login aberto pelo botão "Entrar" da página inicial
   function renderLogin(erro) {
     $('#form-admin').classList.add('so-login');
+    var inicio = !LOJA && loginInicio;
     $('#admin-corpo').innerHTML =
       '<div class="login">' +
-        '<p class="login__loja">' + esc(dados.padaria.nome) + '</p>' +
-        '<p>Entre com o e-mail e a senha da loja para editar este ' + termo() + '.</p>' +
+        '<p class="login__loja">' + (inicio ? 'Entrar na sua loja' : esc(dados.padaria.nome)) + '</p>' +
+        '<p>' + (inicio ? 'Use o e-mail e a senha que você cadastrou. Você vai direto para o painel da sua loja.' : 'Entre com o e-mail e a senha da loja para editar este ' + termo() + '.') + '</p>' +
         campo('E-mail', '<input id="login-email" type="email" autocomplete="username" maxlength="120">') +
         campo('Senha', '<input id="login-senha" type="password" autocomplete="current-password" maxlength="120">') +
         (erro ? '<div class="ar-indisp" role="alert">' + esc(erro) + '</div>' : '') +
         '<button class="btn btn--primario btn--bloco" type="button" id="login-entrar">Entrar</button>' +
         '<button class="btn btn--fantasma btn--bloco" type="button" id="login-esqueci">Esqueci minha senha</button>' +
+        (inicio ? '<p class="mini login__rodape">Ainda não tem conta? <button type="button" class="link-botao" id="login-criar">Criar minha loja</button> · <button type="button" class="link-botao" id="login-equipe">Equipe MenuReal</button></p>' : '') +
       '</div>';
     setTimeout(function () { var el = $('#login-email'); if (el) el.focus(); }, 50);
   }
@@ -2614,7 +2633,7 @@
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status); return j; }); })
       .then(function (j) {
         try { localStorage.setItem('menureal:token:' + j.slug, j.token); } catch (e) { /* ignora */ }
-        if (j.slug !== LOJA) { location.href = '/' + j.slug; return; }
+        if (j.slug !== LOJA) { location.href = '/' + j.slug + '?painel=1'; return; }
         abrirAdminCompleto();
         toast('Bem-vindo, ' + j.nome);
       })
@@ -2624,13 +2643,24 @@
   // Painel em abas: cada assunto numa aba, para não ficar tudo numa página só
   var abaAdmin = '';
   var ABAS = {
-    inicio: 'Início', lojas: 'Lojas', produtos: 'Produtos', loja: 'Loja', pedidos: 'Pedidos',
-    visual: 'Visual', divulgar: 'Divulgar', conta: 'Conta'
+    inicio: 'Visão geral', lojas: 'Lojas', produtos: 'Produtos', modelos: 'Modelos 3D', loja: 'Dados da loja', pedidos: 'Pedidos',
+    visual: 'Aparência', divulgar: 'Divulgar', conta: 'Conta'
+  };
+  var ICONES_ABA = {
+    inicio: '<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    produtos: '<path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M4 7.5 12 12l8-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    modelos: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+    loja: '<path d="M4 9.5 5.5 4h13L20 9.5M4 9.5V20h16V9.5M4 9.5h16M9.5 20v-5h5v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    pedidos: '<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+    visual: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17" fill="currentColor"/>',
+    divulgar: '<path d="M4 10v4h3l6 4V6L7 10zM16.5 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>',
+    conta: '<circle cx="12" cy="9" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+    lojas: '<path d="M4 9.5 5.5 4h13L20 9.5M4 9.5V20h16V9.5M4 9.5h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>'
   };
   function abasDoPainel() {
     if (!servidor) return ['produtos', 'loja', 'pedidos', 'visual'];
     // na página inicial, o painel é só do dono do MenuReal (lojas e planos); a demonstração é fixa
-    return LOJA ? ['inicio', 'produtos', 'loja', 'pedidos', 'visual', 'divulgar', 'conta'] : ['lojas'];
+    return LOJA ? ['inicio', 'produtos', 'modelos', 'loja', 'pedidos', 'visual', 'divulgar', 'conta'] : ['lojas'];
   }
   function renderAdmin() {
     $('#admin-restaurar').hidden = !!LOJA;
@@ -2644,11 +2674,23 @@
     var plano = LOJA && servidor ? rascunho.padaria.plano : null;
     var conteudo = {
       inicio: function () {
+        var prods = rascunho.produtos, pub = prods.filter(function (x) { return !x.oculto; }).length;
+        var com3d = prods.filter(function (x) { return x.modelo; }).length, rasc = prods.length - pub;
         return htmlAvisoPlano(plano) +
+          '<div class="painel-cta">' +
+            '<div><strong>Crie um produto 3D a partir de uma foto</strong><span>Envie a foto, confira o resultado e publique na vitrine.</span></div>' +
+            '<button class="btn btn--primario" type="button" data-criar-3d>' + ICONES.mais + 'Criar produto 3D</button>' +
+          '</div>' +
+          '<div class="metricas">' +
+            '<div class="metrica"><span>Na vitrine</span><strong>' + pub + '</strong><small>produtos publicados</small></div>' +
+            '<div class="metrica"><span>Em 3D</span><strong>' + com3d + '</strong><small>de ' + prods.length + ' produtos</small></div>' +
+            '<div class="metrica"><span>Rascunhos</span><strong>' + rasc + '</strong><small>só você vê</small></div>' +
+            '<div class="metrica" id="metrica-uso"><span>Criações 3D</span><strong>—</strong><small>carregando…</small></div>' +
+          '</div>' +
           '<section class="secao-admin"><h3>Últimos 7 dias</h3><div id="resultados"><p class="mini">Carregando os números…</p></div></section>' +
           (servidor ? '<section class="secao-admin"><h3>Resumo da semana</h3><div id="resumo-semana"><p class="mini">Carregando…</p></div></section>' : '') +
           '<div class="atalhos">' +
-            '<a class="btn btn--sec" href="/' + esc(LOJA) + '" target="_blank" rel="noopener">Ver meu ' + termo(rascunho) + '</a>' +
+            '<a class="btn btn--sec" href="/' + esc(LOJA) + '" target="_blank" rel="noopener">Ver minha vitrine</a>' +
             '<button class="btn btn--contorno" type="button" data-aba-ir="produtos">Editar produtos</button>' +
             '<button class="btn btn--contorno" type="button" data-aba-ir="divulgar">Etiquetas e cartaz com QR</button>' +
             '<button class="btn btn--contorno" type="button" data-ajuda="loja">Como usar</button>' +
@@ -2660,10 +2702,13 @@
           '<section class="secao-admin"><div id="lojas"><button class="btn btn--sec btn--bloco" type="button" id="lojas-abrir">Ver lojas e planos</button></div></section>';
       },
       produtos: function () {
-        return '<section class="secao-admin"><h3>Produtos (' + rascunho.produtos.length + ')</h3>' +
+        return '<div class="painel-cab"><div><h3>Produtos</h3><span>' + rascunho.produtos.length + ' no catálogo</span></div>' +
+            (LOJA && servidor ? '<button class="btn btn--primario btn--p" type="button" data-criar-3d>' + ICONES.mais + 'Criar produto 3D</button>' : '') + '</div>' +
+          htmlCategoriasAdmin() +
+          '<section class="secao-admin">' +
           rascunho.produtos.map(function (x, i) { return htmlProdutoAdmin(x, i); }).join('') +
           '<div class="linha-acoes" style="margin-top:12px">' +
-            '<button class="btn btn--sec" type="button" id="admin-novo">' + ICONES.mais + 'Adicionar produto</button>' +
+            '<button class="btn btn--sec" type="button" id="admin-novo">' + ICONES.mais + 'Adicionar sem foto</button>' +
             '<button class="btn btn--contorno" type="button" id="admin-foto">' + ICONES.camera + 'Ler catálogo por foto</button>' +
           '</div>' +
           '<details class="conta-det" style="margin-top:14px"><summary>Cópia de segurança</summary><div class="linha-acoes" style="margin-top:10px">' +
@@ -2671,11 +2716,24 @@
             '<label class="btn btn--fantasma btn--p" style="cursor:pointer">Restaurar cópia<input type="file" accept="application/json,.json" id="admin-importar" hidden></label>' +
           '</div></details></section>';
       },
+      modelos: function () {
+        var sem = rascunho.produtos.map(function (x, i) { return { x: x, i: i }; }).filter(function (o) { return !o.x.modelo; });
+        return '<div class="painel-cab"><div><h3>Modelos 3D</h3><span>Criações por foto e produtos que ainda não têm 3D</span></div>' +
+            '<button class="btn btn--primario btn--p" type="button" data-criar-3d>' + ICONES.mais + 'Criar produto 3D</button></div>' +
+          '<section class="secao-admin"><h4 class="sub-admin">Criações recentes</h4><div id="geracoes"><p class="mini">Carregando…</p></div></section>' +
+          '<section class="secao-admin"><h4 class="sub-admin">Sem 3D (' + sem.length + ')</h4>' +
+            (sem.length ? '<ul class="sem3d">' + sem.map(function (o) {
+              return '<li><div><strong>' + esc(o.x.nome) + '</strong><small>' + esc(o.x.categoria) + (o.x.oculto ? ' · rascunho' : '') + '</small></div>' +
+                '<button class="btn btn--contorno btn--p" type="button" data-gerar-i="' + o.i + '">' + ICONES.camera + 'Criar 3D com fotos</button></li>';
+            }).join('') + '</ul>' : '<p class="mini">Todos os produtos já têm 3D.</p>') +
+          '</section>' +
+          '<p class="mini">Também dá para enviar o arquivo 3D pronto (.glb) dentro de cada produto, na aba Produtos.</p>';
+      },
       loja: function () {
         return (!servidor ? '<div class="aviso-admin"><strong>Só neste aparelho</strong>Sem o servidor do MenuReal, as alterações ficam salvas só neste navegador.</div>' : '') +
           '<section class="secao-admin"><h3>Sua loja</h3><div class="campos">' +
           campo('Nome', '<input name="p-nome" required maxlength="60" value="' + esc(p.nome) + '">') +
-          campo('Frase curta (aparece embaixo do nome)', '<input name="p-slogan" maxlength="90" value="' + esc(p.slogan) + '">') +
+          campo('Descrição curta (aparece embaixo do nome)', '<input name="p-slogan" maxlength="160" placeholder="Ex.: Calçados e acessórios para correr melhor" value="' + esc(p.slogan) + '">') +
           campo('WhatsApp que recebe os pedidos', '<input name="p-zap" inputmode="numeric" maxlength="15" placeholder="55 + DDD + número" value="' + esc(p.whatsapp) + '">') +
           '<div class="campos campos--2">' +
             campo('Abre às', '<input type="time" name="p-abre" value="' + esc(p.abre) + '">') +
@@ -2686,7 +2744,7 @@
               return '<label class="checar" style="min-height:auto"><input type="checkbox" name="p-dia" value="' + i + '"' + (p.dias.indexOf(i) > -1 ? ' checked' : '') + '>' + d + '</label>';
             }).join('') +
           '</div></fieldset>' +
-          campo('Categorias (separe por vírgula)', '<input name="p-cats" maxlength="400" value="' + esc(rascunho.categorias.join(', ')) + '">') +
+          '<input type="hidden" name="p-cats" value="' + esc(rascunho.categorias.join(', ')) + '">' +
           campo('Tipo de negócio', '<select name="p-tipo"><option value="alimentos"' + (p.tipo !== 'produtos' ? ' selected' : '') + '>Comida e bebida</option>' +
             '<option value="produtos"' + (p.tipo === 'produtos' ? ' selected' : '') + '>Produtos e objetos</option></select>') +
           '</div></section>';
@@ -2702,12 +2760,13 @@
     $('#admin-corpo').innerHTML =
       '<div class="abas-admin" role="tablist" aria-label="Partes do painel">' + abas.map(function (a) {
         var ponto = a === 'inicio' && plano && plano.situacao !== 'ativo';
-        return '<button class="aba-admin" type="button" role="tab" data-aba-btn="' + a + '" aria-selected="' + (a === abaAdmin) + '">' + ABAS[a] + (ponto ? '<span class="ponto" aria-hidden="true"></span>' : '') + '</button>';
+        return '<button class="aba-admin" type="button" role="tab" data-aba-btn="' + a + '" aria-selected="' + (a === abaAdmin) + '">' + (ICONES_ABA[a] ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONES_ABA[a] + '</svg>' : '') + '<span>' + ABAS[a] + '</span>' + (ponto ? '<span class="ponto" aria-hidden="true"></span>' : '') + '</button>';
       }).join('') + '</div>' +
       abas.map(function (a) {
         return '<div class="painel-aba" role="tabpanel" data-aba="' + a + '"' + (a === abaAdmin ? '' : ' hidden') + '>' + conteudo[a]() + '</div>';
       }).join('');
-    if (abaAdmin === 'inicio') { carregarResultados(); carregarResumo(); }
+    if (abaAdmin === 'inicio') { carregarResultados(); carregarResumo(); carregarUsoPainel(); }
+    if (abaAdmin === 'modelos') carregarGeracoes();
   }
   function mostrarAba(a) {
     abaAdmin = a;
@@ -2715,7 +2774,27 @@
     $$('#admin-corpo .painel-aba').forEach(function (d) { d.hidden = d.getAttribute('data-aba') !== a; });
     var corpo = $('#admin-corpo'); if (corpo) corpo.scrollTop = 0;
     var b = $('#admin-corpo [data-aba-btn="' + a + '"]'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' });
-    if (a === 'inicio') { carregarResultados(); carregarResumo(); }
+    if (a === 'inicio') { carregarResultados(); carregarResumo(); carregarUsoPainel(); }
+    if (a === 'modelos') carregarGeracoes();
+  }
+  function carregarUsoPainel() {
+    var el = $('#metrica-uso'); if (!el || !LOJA || !servidor || !credenciais()) { if (el) el.hidden = true; return; }
+    fetch(comLoja('api/modelo-3d?uso=1'), { headers: cabecalhos(), cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (u) {
+      var m = $('#metrica-uso'); if (!m || !u) return;
+      m.innerHTML = '<span>Criações 3D</span><strong>' + u.usados + '<em>/' + u.limite + '</em></strong><small>' + (u.porMes ? 'este mês · plano ' + esc(u.nomePlano) : 'no teste grátis') + '</small>';
+    }).catch(function () { /* ok */ });
+  }
+  // Categorias: etiquetas para adicionar e remover (escrevem no campo p-cats da aba Dados da loja)
+  function htmlCategoriasAdmin() {
+    return '<div class="cats-admin"><span class="cats-admin__rot">Categorias</span>' + rascunho.categorias.map(function (c, i) {
+      var n = rascunho.produtos.filter(function (x) { return x.categoria === c; }).length;
+      return '<span class="cat-et">' + esc(c) + '<small>' + n + '</small>' + (rascunho.categorias.length > 1 ? '<button type="button" data-cat-tirar="' + i + '" aria-label="Remover a categoria ' + esc(c) + '">×</button>' : '') + '</span>';
+    }).join('') +
+      '<span class="cat-nova"><input id="cat-nova" maxlength="40" placeholder="Nova categoria" aria-label="Nova categoria"><button type="button" id="cat-add" aria-label="Adicionar categoria">+</button></span></div>';
+  }
+  function categoriasMudaram() {
+    var f = $('#form-admin'); if (f && f.elements['p-cats']) f.elements['p-cats'].value = rascunho.categorias.join(', ');
+    abaAdmin = 'produtos'; renderAdmin();
   }
 
   // ---- Números da loja (contagens anônimas por dia)
@@ -2897,7 +2976,7 @@
     var prods = rascunho.produtos.filter(function (x) { return x.nome; });
     if (!prods.length) return '';
     return '<section class="secao-admin" id="secao-etiquetas"><h3>Etiquetas com QR Code</h3>' +
-      '<p class="mini">Cole no móvel da loja. O cliente aponta a câmera e abre <strong>aquele produto</strong> em 3D, com as versões, e pode ver na casa dele. 8 etiquetas por folha A4.</p>' +
+      '<p class="mini">Cole no produto, na loja. O cliente aponta a câmera e abre <strong>aquele produto</strong> em 3D, com as versões, e pode ver na casa dele. 8 etiquetas por folha A4.</p>' +
       '<div class="etq-lista">' + prods.map(function (x) {
         var marcado = !etiquetasSel || etiquetasSel.indexOf(x.id) > -1;
         return '<div class="etq-item"><label class="checar checar--p"><input type="checkbox" data-etq="' + esc(x.id) + '"' + (marcado ? ' checked' : '') + '> ' +
@@ -3873,7 +3952,7 @@
   function abrirPontos(x) {
     pontosEd = { x: x, lista: x.pontosDe === x.modelo ? (x.pontos || []).map(function (p) { return { p: p.p.slice(), n: p.n.slice(), t: p.t }; }) : [], pend: null };
     $('#pontos-corpo').innerHTML =
-      '<p class="mini" style="margin-top:0">Gire o 3D e <strong>toque no lugar do móvel</strong> onde quer colocar a informação. Até 8 pontos.</p>' +
+      '<p class="mini" style="margin-top:0">Gire o 3D e <strong>toque no lugar do produto</strong> onde quer colocar a informação. Até 8 pontos.</p>' +
       '<div class="pontos-palco"><model-viewer id="pontos-mv" src="' + esc(urlModelo(x.modelo)) + '" camera-controls touch-action="none" loading="eager" interaction-prompt="none" ' +
         'environment-image="' + esc(ESTUDIO()) + '" tone-mapping="neutral" shadow-intensity="1" camera-orbit="28deg 72deg auto" alt="3D de ' + esc(x.nome) + '"></model-viewer></div>' +
       '<div id="pontos-form"></div><ol class="pontos-lista" id="pontos-lista"></ol>';
@@ -3885,7 +3964,7 @@
       if (!ini || Math.hypot(e.clientX - ini.x, e.clientY - ini.y) > 6 || e.target.closest('.info-ponto')) { ini = null; return; }
       ini = null;
       var r = mv.positionAndNormalFromPoint ? mv.positionAndNormalFromPoint(e.clientX, e.clientY) : null;
-      if (!r) { toast('Toque em cima do móvel.'); return; }
+      if (!r) { toast('Toque em cima do produto.'); return; }
       if (pontosEd.lista.length >= 8) { toast('Máximo de 8 pontos. Remova um para marcar outro.'); return; }
       var arr = function (v) { return [v.x, v.y, v.z].map(function (n) { return Math.round(n * 1e4) / 1e4; }); };
       pontosEd.pend = { p: arr(r.position), n: arr(r.normal) };
@@ -4408,7 +4487,7 @@
   function htmlGaleriaAdmin(x) {
     if (!servidor || ehAlimento(rascunho)) return '';
     var g = x.galeria || [];
-    return '<div class="campo gal-admin"><span class="foto-prod__rot">Mais fotos do móvel <small>(até 12: frente, lateral, traseira, detalhes, ambiente…)</small></span>' +
+    return '<div class="campo gal-admin"><span class="foto-prod__rot">Mais fotos do produto <small>(até 12: frente, lateral, traseira, detalhes, ambiente…)</small></span>' +
       '<div class="gal-admin__lista">' + g.map(function (f, k) {
         return '<figure class="gal-admin__item" data-gk="' + k + '"><img src="' + esc(urlModelo(f.url)) + '" alt="" loading="lazy">' +
           '<select data-gal-tipo aria-label="Tipo da foto">' + Object.keys(TIPOS_FOTO).map(function (t) { return '<option value="' + t + '"' + (t === f.tipo ? ' selected' : '') + '>' + TIPOS_FOTO[t] + '</option>'; }).join('') + '</select>' +
@@ -4431,9 +4510,14 @@
   function htmlProdutoAdmin(x, i) {
     var aberto = abertoNoAdmin === x.id;
     return '<details class="prod" data-i="' + i + '"' + (aberto ? ' open' : '') + '>' +
-      '<summary><span>' + esc(x.nome || 'Novo produto') + (x.esgotado ? ' <span class="tag-esgotado">esgotado</span>' : '') + '<br><span class="prod__meta">' + esc(x.categoria) + ' · ' + brl(x.preco) + ' · ' + esc(dimTexto(x.dim)) + '</span></span></summary>' +
+      '<summary><span class="prod__ico' + (x.modelo ? ' prod__ico--3d' : '') + '" aria-hidden="true">' + (x.modelo ? '3D' : esc((x.nome || '?').trim().charAt(0).toUpperCase())) + '</span>' +
+        '<span class="prod__txt">' + esc(x.nome || 'Novo produto') + '<span class="prod__meta">' + esc(x.categoria) + ' · ' + brl(x.preco) + ' · ' + esc(dimTexto(x.dim)) + '</span></span>' +
+        '<span class="prod__tags">' + (x.oculto ? '<span class="tag tag--rascunho">Rascunho</span>' : '<span class="tag tag--pub">Publicado</span>') + (x.esgotado ? '<span class="tag">Esgotado</span>' : '') + '</span></summary>' +
       '<div class="prod__corpo">' +
-        '<label class="checar checar--alerta"><input type="checkbox" data-f="esgotado"' + (x.esgotado ? ' checked' : '') + '> <span><strong>Esgotado</strong> (acabou hoje: aparece no ' + termo(rascunho) + ', mas não dá para pedir)</span></label>' +
+        '<div class="interruptores">' +
+          '<label class="interruptor"><input type="checkbox" role="switch" data-f="publicado"' + (x.oculto ? '' : ' checked') + '><span class="interruptor__trilho" aria-hidden="true"></span><span><strong>Publicado na vitrine</strong><small>Desligado, fica como rascunho: só você vê no painel.</small></span></label>' +
+          '<label class="interruptor"><input type="checkbox" role="switch" data-f="esgotado"' + (x.esgotado ? ' checked' : '') + '><span class="interruptor__trilho" aria-hidden="true"></span><span><strong>Esgotado</strong><small>Aparece na vitrine, mas não dá para pedir.</small></span></label>' +
+        '</div>' +
         campo('Nome', '<input data-f="nome" required maxlength="60" value="' + esc(x.nome) + '">') +
         '<div class="campos campos--2">' +
           campo('Preço (R$)', '<input data-f="preco" inputmode="decimal" value="' + esc(x.preco.toFixed(2).replace('.', ',')) + '">') +
@@ -4462,7 +4546,7 @@
         htmlProduto3dAdmin(x) +
         '<fieldset class="campo tams-admin"><legend>' + (ehAlimento(rascunho) ? 'Tamanhos (opcional)' : 'Versões: cor, tamanho ou modelo (opcional)') + '</legend>' +
           '<small>' + (ehAlimento(rascunho) ? 'Ex.: pequeno e grande. Cada tamanho tem preço e medidas próprios.'
-            : 'O mesmo móvel em outras opções. Ex.: sofá cinza e azul, ou 2 e 3 lugares. Cada versão tem nome, preço, medidas e pode ter o seu próprio 3D; sem 3D próprio, usa o 3D principal ajustado às medidas.') + '</small>' +
+            : 'O mesmo produto em outras opções. Ex.: tênis azul e preto, ou sofá de 2 e 3 lugares. Cada versão tem nome, preço, medidas e pode ter o seu próprio 3D; sem 3D próprio, usa o 3D principal ajustado às medidas.') + '</small>' +
           (ehAlimento(rascunho) ? '' : campo('Nome da versão principal (a do 3D e do preço acima)', '<input data-f="versao" maxlength="30" placeholder="Ex.: Cinza, 3 lugares… (se vazio: Original)" value="' + esc(x.versao || '') + '">')) +
           x.tamanhos.map(function (t, ti) {
             return '<div class="tam-linha" data-ti="' + ti + '">' +
@@ -4541,6 +4625,7 @@
       x.modelo = g('modelo').value.trim();
       x.ilustrativo = g('ilustrativo').checked;
       x.esgotado = g('esgotado').checked;
+      x.oculto = !g('publicado').checked;
       x.versao = g('versao') ? g('versao').value.trim() : (x.versao || '');
       x.ingredientes = g('ingredientes').value.trim();
       if (ehAlimento(rascunho)) x.alergenos = $$('[data-alerg]', d).filter(function (c) { return c.checked; }).map(function (c) { return c.getAttribute('data-alerg'); });
@@ -4619,7 +4704,7 @@
   }
 
   $('#btn-admin').addEventListener('click', function () {
-    abertoNoAdmin = null; abaAdmin = '';
+    abertoNoAdmin = null; abaAdmin = ''; loginInicio = false;
     if (indisponivel && lerTokenLoja()) { abrirDialogo($('#dlg-admin')); abrirAdminCompleto(); return; }
     rascunho = clonar(dados);
     renderAdmin();
@@ -4674,13 +4759,45 @@
     });
   });
 
+  function adicionarCategoria() {
+    var el = $('#cat-nova'); var c = el ? el.value.trim().slice(0, 40) : '';
+    if (!c) { if (el) el.focus(); return; }
+    coletarAdmin();
+    if (rascunho.categorias.some(function (x) { return semAcento(x) === semAcento(c); })) { toast('Essa categoria já existe.'); return; }
+    if (rascunho.categorias.length >= 20) { toast('Use no máximo 20 categorias.'); return; }
+    rascunho.categorias.push(c); categoriasMudaram();
+    setTimeout(function () { var n = $('#cat-nova'); if (n) n.focus(); }, 30);
+  }
+  function removerCategoria(i) {
+    var c = rascunho.categorias[i]; if (c == null || rascunho.categorias.length < 2) return;
+    var usados = rascunho.produtos.filter(function (x) { return x.categoria === c; });
+    var destino = rascunho.categorias.filter(function (x) { return x !== c; })[0];
+    (usados.length ? confirmar(usados.length + (usados.length === 1 ? ' produto está' : ' produtos estão') + ' em “' + c + '”. Eles vão para “' + destino + '”. Remover a categoria?', 'Remover') : Promise.resolve(true))
+      .then(function (sim) {
+        if (!sim) return;
+        usados.forEach(function (x) { x.categoria = destino; });
+        rascunho.categorias.splice(i, 1); categoriasMudaram();
+      });
+  }
+
   $('#admin-corpo').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.id === 'cat-nova') { e.preventDefault(); adicionarCategoria(); return; }
     if (e.key === 'Enter' && e.target.closest('.login') && e.target.tagName === 'INPUT') { e.preventDefault(); if ($('#rec-enviar')) recuperarSenha(); else if ($('#login-entrar')) entrar(); }
   });
   $('#admin-corpo').addEventListener('click', function (e) {
     var codAdmin = $('#admin-codigo');
     if (codAdmin && codAdmin.value.trim()) guardarCodigo(codAdmin.value.trim());
     if (e.target.closest('#login-entrar')) { entrar(); return; }
+    if (e.target.closest('#login-criar')) { fecharDialogo($('#dlg-admin')); abrirCadastro(); return; }
+    if (e.target.closest('[data-criar-3d]')) { abrirCriar(); return; }
+    var bgi = e.target.closest('[data-gerar-i]');
+    if (bgi) { coletarAdmin(); abrirGerador3D(Number(bgi.getAttribute('data-gerar-i'))); return; }
+    var bac = e.target.closest('[data-acompanhar]');
+    if (bac) { coletarAdmin(); abrirCriar({ retomar: { tarefa: bac.getAttribute('data-acompanhar'), produto: bac.getAttribute('data-prod'), metodo: bac.getAttribute('data-met') } }); return; }
+    if (e.target.closest('#cat-add')) { adicionarCategoria(); return; }
+    var bct = e.target.closest('[data-cat-tirar]');
+    if (bct) { coletarAdmin(); removerCategoria(Number(bct.getAttribute('data-cat-tirar'))); return; }
+    if (e.target.closest('#login-equipe')) { loginInicio = false; renderAdmin(); return; }
     if (e.target.closest('#login-esqueci')) { renderRecuperar(); return; }
     var ab = e.target.closest('[data-aba-btn]') || e.target.closest('[data-aba-ir]');
     if (ab) { mostrarAba(ab.getAttribute('data-aba-btn') || ab.getAttribute('data-aba-ir')); return; }
@@ -5195,7 +5312,7 @@
         (x.dim.largura === 5 && x.dim.profundidade === 5 && x.dim.altura === 5
           ? '<p class="rev__obs">Estas são as medidas padrão (5 cm). Meça o produto com uma régua: uma lata, por exemplo, tem cerca de 6 × 6 × 16 cm.</p>' : '') +
       '</fieldset>' +
-      '<div class="foto-intro"><p>Tire de 1 a 4 fotos do produto <strong>real</strong>. A inteligência artificial monta o modelo 3D, e o site ajusta o tamanho pela maior medida cadastrada.</p>' +
+      '<div class="foto-intro"><p>Tire de 1 a 4 fotos do produto <strong>real</strong>. A inteligência artificial monta o modelo 3D, e o site ajusta o tamanho pela maior medida cadastrada. Com 1 foto, as partes que não aparecem são estimadas pela IA; com 2 a 4 fotos de ângulos diferentes, fica mais fiel.</p>' +
         '<ul class="dicas-foto"><li>1ª foto de frente; as outras dos lados ou de cima</li><li>Produto inteiro no quadro, sobre fundo liso e claro</li><li>Boa luz, sem sombra forte e sem outros objetos</li><li>Confira as medidas acima antes de gerar</li></ul></div>' +
       '<div class="g3d-fotos">' +
         g3d.fotos.map(function (f, k) {
@@ -5239,7 +5356,8 @@
     fetch(comLoja('api/modelo-3d'), {
       method: 'POST',
       headers: cabecalhos(),
-      body: JSON.stringify({ imagens: g3d.fotos.map(function (f) { return f.base64; }), qualidade: g3d.qualidade === 'padrao' ? 'padrao' : 'alta' })
+      body: JSON.stringify({ imagens: g3d.fotos.map(function (f) { return f.base64; }), metodo: g3d.fotos.length === 1 ? 'foto_unica' : 'varias_fotos',
+        produto: x.id, nome: x.nome, qualidade: g3d.qualidade === 'padrao' ? 'padrao' : 'alta' })
     }).then(function (r) {
       return r.json().catch(function () { return { erro: 'Servidor de modelos 3D não encontrado (' + r.status + ').' }; })
         .then(function (j) { if (j.uso) g3d.uso = j.uso; if (!r.ok || !j.tarefa) throw new Error(j.erro || 'Erro ' + r.status); return j; });
@@ -5328,6 +5446,334 @@
     $('#grade').innerHTML = '<div class="vazio"><strong>Não encontramos esta loja</strong>O endereço “/' + esc(LOJA) + '” não corresponde a nenhuma loja cadastrada.</div>';
   }
 
+
+  // =====================================================================
+  // Criar produto 3D: assistente passo a passo (foto → modelo → vitrine)
+  // A geração é feita por um provedor externo no servidor (src/lib/provedores-3d).
+  // Nada aqui simula a IA: sem o servidor configurado, o assistente avisa e para.
+  // =====================================================================
+  var cr = null;
+  var CR_ANGULOS = ['Frente', 'Lado', 'Trás', 'De cima'];
+  function crNovo() {
+    return { passo: 'metodo', metodo: 'foto_unica', fotos: [], nome: '', categoria: '', novaCat: '', preco: '', maior: '', qualidade: 'alta',
+      produtoId: null, tarefa: null, timer: null, uso: null, provedor: null, erro: '', lendo: false };
+  }
+  function crProduto() { return cr && cr.produtoId ? (rascunho.produtos.filter(function (x) { return x.id === cr.produtoId; })[0] || null) : null; }
+  function crRegra() { return cr.metodo === 'foto_unica' ? { min: 1, max: 1 } : { min: 2, max: 4 }; }
+  function crRestam() { return cr.uso ? Math.max(0, cr.uso.limite - cr.uso.usados) : null; }
+
+  function abrirCriar(opcoes) {
+    opcoes = opcoes || {};
+    if (!LOJA) { toast('Entre na sua loja para criar produtos.'); return; }
+    if (!servidor || !credenciais()) { toast('Entre na conta da loja para criar produtos 3D.'); return; }
+    if (!rascunho) rascunho = clonar(dados);
+    if ($('#dlg-admin').open && $('#form-admin').elements['p-nome']) coletarAdmin();
+    cr = crNovo();
+    if (opcoes.retomar) { cr.produtoId = opcoes.retomar.produto; cr.tarefa = opcoes.retomar.tarefa; cr.metodo = opcoes.retomar.metodo || 'varias_fotos'; cr.passo = 'gerando'; }
+    abrirDialogo($('#dlg-criar'));
+    renderCriar();
+    if (cr.passo === 'gerando') crAcompanhar();
+    // limite do plano e provedor configurado (o servidor confere de novo ao gerar)
+    fetch(comLoja('api/modelo-3d?uso=1'), { headers: cabecalhos(), cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (u) { if (cr) { cr.uso = u; if (cr.passo !== 'gerando') renderCriar(); } }).catch(function () { /* o servidor confere ao gerar */ });
+    fetch('api/modelo-3d?metodos=1', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (p) { if (cr) { cr.provedor = p; if (cr.passo === 'metodo') renderCriar(); } }).catch(function () { /* ok */ });
+  }
+
+  function htmlUsoCriar() {
+    var u = cr.uso;
+    if (!u) return '';
+    var resta = crRestam();
+    return '<div class="uso-linha' + (resta ? '' : ' uso-linha--fim') + '"><div><strong>' + u.usados + ' de ' + u.limite + '</strong> criações de 3D usadas' + (u.porMes ? ' este mês' : ' no teste') +
+      '<small>' + esc(u.nomePlano) + (resta ? ' · restam ' + resta : u.limite === 0 ? ' · plano inativo' : ' · limite atingido') + '</small></div>' +
+      '<span class="uso-linha__barra"><i style="width:' + Math.min(100, u.limite ? (u.usados / u.limite) * 100 : 100) + '%"></i></span></div>';
+  }
+
+  function renderCriar() {
+    if (!cr) return;
+    var passos = { metodo: 1, fotos: 2, dados: 3, gerando: 4, pronto: 4 };
+    var n = passos[cr.passo];
+    $('#criar-passo').textContent = cr.passo === 'gerando' ? 'Gerando o modelo' : cr.passo === 'pronto' ? 'Resultado' : 'Passo ' + n + ' de 3';
+    $('#criar-titulo').textContent = { metodo: 'Criar produto 3D', fotos: cr.metodo === 'foto_unica' ? 'Envie a foto' : 'Envie as fotos', dados: 'Sobre o produto', gerando: 'Criando o 3D', pronto: 'Confira o resultado' }[cr.passo];
+    $('#criar-trilho').style.width = (n / 4 * 100) + '%';
+    var corpo = $('#criar-corpo'), rod = $('#criar-rodape');
+    var erro = cr.erro ? '<div class="ar-indisp" role="alert"><strong>Não foi possível continuar</strong>' + esc(cr.erro) + '</div>' : '';
+
+    if (cr.passo === 'metodo') {
+      var semProv = cr.provedor && !cr.provedor.configurado;
+      corpo.innerHTML =
+        '<p class="criar__intro">Escolha como enviar as fotos. Depois você confere o resultado antes de publicar.</p>' +
+        '<div class="metodos" role="radiogroup" aria-label="Método de criação">' +
+          htmlMetodo('foto_unica', 'Foto única', 'Mais rápido', 'Envie 1 foto. A IA monta o 3D e <strong>estima as partes que não aparecem</strong> na foto, como as costas e a parte de baixo.', ['1 foto', 'Resultado aproximado']) +
+          htmlMetodo('varias_fotos', 'Várias fotos', 'Mais fiel', 'Envie de 2 a 4 fotos do mesmo produto, de ângulos diferentes. A IA tem mais informação e o 3D fica <strong>mais parecido com o produto real</strong>.', ['2 a 4 fotos', 'Maior fidelidade']) +
+        '</div>' +
+        htmlUsoCriar() +
+        (semProv ? '<div class="ar-indisp" role="alert"><strong>A criação por fotos ainda não está ligada</strong>O servidor do MenuReal ainda não tem um provedor de 3D configurado. Fale com o suporte. Enquanto isso, você pode cadastrar o produto com um arquivo 3D (.glb).</div>' : '') +
+        '<p class="criar__alt">Já tem o arquivo 3D do produto? <button type="button" class="link-botao" data-cr-arquivo>Cadastrar com arquivo .glb</button></p>' + erro;
+      rod.innerHTML = '<button class="btn btn--primario btn--bloco" type="button" data-cr-ir="fotos"' + (semProv || crRestam() === 0 ? ' disabled' : '') + '>' + (crRestam() === 0 ? 'Limite do plano atingido' : 'Continuar') + '</button>';
+      return;
+    }
+
+    if (cr.passo === 'fotos') {
+      var r = crRegra();
+      var slots = cr.metodo === 'foto_unica' ? 1 : 4;
+      var html = '';
+      for (var k = 0; k < slots; k++) {
+        var f = cr.fotos[k];
+        var rot = cr.metodo === 'foto_unica' ? 'Foto do produto' : CR_ANGULOS[k] + (k >= 2 ? ' (opcional)' : '');
+        html += f
+          ? '<div class="slot slot--cheio"><img src="' + f.previa + '" alt="' + esc(rot) + '"><span class="slot__rot">' + esc(rot) + '</span><button type="button" class="slot__tirar" data-cr-tirar="' + k + '" aria-label="Remover ' + esc(rot) + '">×</button></div>'
+          : '<label class="slot' + (k === cr.fotos.length ? ' slot--proximo' : '') + '"><input type="file" accept="image/*" data-cr-foto="' + k + '" hidden>' + ICONES.camera + '<span class="slot__rot">' + esc(rot) + '</span><small>Toque para escolher</small></label>';
+      }
+      corpo.innerHTML =
+        '<div class="slots slots--' + slots + '">' + html + '</div>' +
+        '<ul class="dicas-foto dicas-foto--criar">' +
+          '<li>Produto inteiro na foto, centralizado, sem cortar as pontas</li>' +
+          '<li>Fundo liso e claro, sem outros objetos</li>' +
+          '<li>Boa luz, sem sombra forte e sem reflexo</li>' +
+          (cr.metodo === 'varias_fotos' ? '<li>Mesma luz e mesmo fundo em todas as fotos; gire o produto entre uma e outra</li>' : '<li>Prefira a foto de 3/4 (um pouco de lado), que mostra frente e lateral</li>') +
+        '</ul>' + erro;
+      rod.innerHTML = '<div class="criar__acoes"><button class="btn btn--fantasma" type="button" data-cr-ir="metodo">Voltar</button>' +
+        '<button class="btn btn--primario" type="button" data-cr-ir="dados"' + (cr.fotos.length >= r.min ? '' : ' disabled') + '>Continuar</button></div>';
+      return;
+    }
+
+    if (cr.passo === 'dados') {
+      var cats = rascunho.categorias || [];
+      if (!cr.categoria) cr.categoria = cats[0] || '__nova';
+      corpo.innerHTML =
+        '<div class="criar__resumo">' + cr.fotos.map(function (f) { return '<img src="' + f.previa + '" alt="">'; }).join('') +
+          '<span>' + (cr.metodo === 'foto_unica' ? 'Foto única' : cr.fotos.length + ' fotos') + '</span></div>' +
+        '<div class="campos">' +
+          campo('Nome do produto', '<input id="cr-nome" maxlength="60" required placeholder="Ex.: Tênis de corrida azul" value="' + esc(cr.nome) + '">') +
+          '<div class="campos campos--2">' +
+            campo('Categoria', '<select id="cr-cat">' + cats.map(function (c) { return '<option' + (c === cr.categoria ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') +
+              '<option value="__nova"' + (cr.categoria === '__nova' ? ' selected' : '') + '>+ Nova categoria</option></select>') +
+            campo('Preço (R$)', '<input id="cr-preco" inputmode="decimal" placeholder="Opcional" value="' + esc(cr.preco) + '">') +
+          '</div>' +
+          (cr.categoria === '__nova' ? campo('Nome da nova categoria', '<input id="cr-novacat" maxlength="40" placeholder="Ex.: Calçados" value="' + esc(cr.novaCat) + '">') : '') +
+          campo('Maior medida do produto (cm)', '<input id="cr-maior" type="number" min="1" max="1000" step="0.1" inputmode="decimal" placeholder="Ex.: 30" value="' + esc(cr.maior) + '">',
+            'A medida maior do produto: o comprimento de um tênis, a altura de uma garrafa, a largura de um sofá. Ela define o tamanho real no 3D e na câmera.') +
+          '<fieldset class="campo" style="border:0;padding:0;margin:0"><legend style="margin-bottom:6px">Qualidade</legend><div class="fontes-op">' +
+            '<label class="fonte-op"><input type="radio" name="cr-qualidade" value="alta"' + (cr.qualidade !== 'padrao' ? ' checked' : '') + '><span class="fonte-op__amostra" style="font-size:16px">Alta</span><small>Mais detalhe. Arquivo maior.</small></label>' +
+            '<label class="fonte-op"><input type="radio" name="cr-qualidade" value="padrao"' + (cr.qualidade === 'padrao' ? ' checked' : '') + '><span class="fonte-op__amostra" style="font-size:16px">Padrão</span><small>Mais leve, abre rápido.</small></label>' +
+          '</div></fieldset>' +
+        '</div>' +
+        '<p class="mini criar__custo">Leva de 2 a 5 minutos e conta 1 criação no seu plano' + (crRestam() != null ? ' (restam ' + crRestam() + ')' : '') + '. O produto fica como rascunho até você publicar.</p>' + erro;
+      rod.innerHTML = '<div class="criar__acoes"><button class="btn btn--fantasma" type="button" data-cr-ir="fotos">Voltar</button>' +
+        '<button class="btn btn--primario" type="button" id="cr-gerar"' + (cr.lendo ? ' disabled' : '') + '>' + (cr.lendo ? 'Enviando…' : 'Criar modelo 3D') + '</button></div>';
+      return;
+    }
+
+    if (cr.passo === 'gerando') {
+      var x = crProduto();
+      corpo.innerHTML =
+        '<div class="gerando">' +
+          (cr.fotos[0] ? '<img class="gerando__foto" src="' + cr.fotos[0].previa + '" alt="">' : '<div class="gerando__foto gerando__foto--vazia">' + ICONES.cubo + '</div>') +
+          '<div class="gerando__info"><strong id="cr-status" aria-live="polite">' + esc(cr.status || 'Enviando para o serviço de 3D…') + '</strong>' +
+            '<span class="uso-linha__barra uso-linha__barra--larga"><i id="cr-barra" style="width:' + Math.max(3, cr.pct || 3) + '%"></i></span>' +
+            '<small>' + esc(x ? x.nome : '') + ' · leva de 2 a 5 minutos. Pode fechar esta janela: o 3D continua sendo criado e aparece em Produtos → Modelos 3D.</small></div>' +
+        '</div>' + erro;
+      rod.innerHTML = cr.erro ? '<div class="criar__acoes"><button class="btn btn--fantasma" type="button" data-fechar>Fechar</button><button class="btn btn--primario" type="button" data-cr-retomar>Tentar de novo</button></div>'
+        : '<button class="btn btn--fantasma btn--bloco" type="button" data-fechar>Fechar e continuar depois</button>';
+      return;
+    }
+
+    if (cr.passo === 'pronto') {
+      var p = crProduto();
+      if (!p) { cr.passo = 'metodo'; renderCriar(); return; }
+      corpo.innerHTML =
+        '<div class="criar__previa"><model-viewer src="' + esc(urlModelo(p.modelo)) + '" alt="Prévia do modelo 3D de ' + esc(p.nome) + '" camera-controls touch-action="pan-y" ' +
+          (reduzMovimento ? '' : 'auto-rotate ') + 'shadow-intensity="1.1" shadow-softness="0.7" tone-mapping="neutral" environment-image="' + esc(ESTUDIO()) + '" exposure="1"></model-viewer>' +
+          '<span class="criar__dica">Gire e aproxime para conferir</span></div>' +
+        (cr.metodo === 'foto_unica' ? '<div class="aviso-ia"><strong>Gerado a partir de uma foto</strong>As partes que não aparecem na foto (como as costas e a parte de baixo) foram estimadas pela IA. Confira antes de publicar. Se ficou diferente do produto, refaça com várias fotos.</div>' : '') +
+        '<dl class="criar__ficha"><div><dt>Produto</dt><dd>' + esc(p.nome) + '</dd></div><div><dt>Medidas</dt><dd>' + esc(dimTexto(p.dim)) + '</dd></div><div><dt>Situação</dt><dd>Rascunho (só você vê)</dd></div></dl>' + erro;
+      rod.innerHTML = '<div class="pilha"><button class="btn btn--primario btn--bloco" type="button" data-cr-publicar>Publicar na vitrine</button>' +
+        '<div class="criar__acoes"><button class="btn btn--fantasma" type="button" data-cr-refazer>Refazer</button><button class="btn btn--contorno" type="button" data-cr-rascunho>Manter como rascunho</button></div></div>';
+    }
+  }
+  function htmlMetodo(id, titulo, tag, texto, itens) {
+    return '<label class="metodo"><input type="radio" name="cr-metodo" value="' + id + '"' + (cr.metodo === id ? ' checked' : '') + '>' +
+      '<span class="metodo__topo"><span class="metodo__tit">' + titulo + '</span><span class="metodo__tag">' + tag + '</span></span>' +
+      '<span class="metodo__txt">' + texto + '</span>' +
+      '<span class="metodo__itens">' + itens.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</span></label>';
+  }
+
+  function crLerDados() {
+    var g = function (id) { var el = $('#' + id); return el ? el.value : ''; };
+    if ($('#cr-nome')) {
+      cr.nome = g('cr-nome').trim(); cr.categoria = g('cr-cat'); cr.preco = g('cr-preco'); cr.maior = g('cr-maior');
+      if ($('#cr-novacat')) cr.novaCat = g('cr-novacat').trim();
+      var q = $('input[name="cr-qualidade"]:checked'); if (q) cr.qualidade = q.value;
+    }
+  }
+
+  // salva o catálogo inteiro (rascunho) no servidor, sem fechar o painel
+  function publicarRascunho() {
+    rascunho.produtos.forEach(function (x) { delete x._preco; });
+    dados = validarDados(clonar(rascunho));
+    gravar(CHAVE_DADOS, dados);
+    CATEGORIAS = dados.categorias;
+    renderTudo();
+    if (!servidor || !credenciais()) return Promise.reject(new Error('Sem conexão com o servidor.'));
+    return fetch(comLoja('api/cardapio'), { method: 'PUT', headers: cabecalhos(), body: JSON.stringify(dados) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status); return j; }); });
+  }
+
+  function crGerar() {
+    crLerDados();
+    var nova = cr.categoria === '__nova';
+    var cat = nova ? cr.novaCat : cr.categoria;
+    var maior = Number(String(cr.maior).replace(',', '.'));
+    if (!cr.nome) { cr.erro = 'Dê um nome ao produto.'; renderCriar(); return; }
+    if (!cat) { cr.erro = 'Escolha ou crie uma categoria.'; renderCriar(); return; }
+    if (!(maior >= 1 && maior <= 1000)) { cr.erro = 'Informe a maior medida do produto, em centímetros (de 1 a 1000).'; renderCriar(); return; }
+    var preco = cr.preco.trim() ? lerPreco(cr.preco) : 0;
+    if (!isFinite(preco) || preco < 0) { cr.erro = 'Preço inválido.'; renderCriar(); return; }
+    cr.erro = ''; cr.lendo = true; renderCriar();
+    if (nova && rascunho.categorias.indexOf(cat) < 0) rascunho.categorias.push(cat);
+    var x = crProduto();
+    if (!x) {
+      x = { id: 'produto-' + Date.now().toString(36), nome: cr.nome, categoria: cat, preco: preco, descricao: '', dim: { largura: maior, profundidade: maior, altura: maior },
+        modelo: '', ilustrativo: true, ingredientes: '', alergenos: [], tamanhos: [], adicionais: [], oculto: true };
+      rascunho.produtos.unshift(x);
+      cr.produtoId = x.id;
+    } else { x.nome = cr.nome; x.categoria = cat; x.preco = preco; x.dim = { largura: maior, profundidade: maior, altura: maior }; }
+    fetch(comLoja('api/modelo-3d'), { method: 'POST', headers: cabecalhos(),
+      body: JSON.stringify({ imagens: cr.fotos.map(function (f) { return f.base64; }), metodo: cr.metodo, qualidade: cr.qualidade, produto: x.id, nome: x.nome }) })
+      .then(function (r) {
+        return r.json().catch(function () { return { erro: 'O servidor de 3D não respondeu (' + r.status + ').' }; })
+          .then(function (j) { if (j.uso) cr.uso = j.uso; if (!r.ok || !j.tarefa) throw new Error(j.erro || 'Erro ' + r.status); return j; });
+      })
+      .then(function (j) {
+        cr.lendo = false; cr.tarefa = j.tarefa; cr.passo = 'gerando'; cr.status = 'Na fila do serviço de 3D…'; cr.pct = 4;
+        if (cr.uso) cr.uso.usados++;
+        guardarTarefa(x.id, { tarefa: j.tarefa, dim: x.dim, inicio: Date.now(), metodo: cr.metodo, criar: true });
+        renderCriar();
+        publicarRascunho().catch(function (e) { console.warn('[MenuReal] rascunho', e); });   // o produto (rascunho) não se perde se fechar
+        crAcompanhar();
+      })
+      .catch(function (e) {
+        cr.lendo = false;
+        cr.erro = /failed to fetch|network|load failed/i.test(e.message) ? 'Sem conexão com o servidor. Tente de novo.' : e.message;
+        renderCriar();
+      });
+  }
+
+  function crAcompanhar() {
+    clearTimeout(cr.timer);
+    var x = crProduto();
+    if (!x || !cr.tarefa) { cr.erro = 'Não encontrei este produto no painel.'; renderCriar(); return; }
+    var alvo = cr;
+    var q = '?tarefa=' + encodeURIComponent(cr.tarefa) + '&produto=' + encodeURIComponent(slug(x.nome)) +
+      '&largura=' + x.dim.largura + '&profundidade=' + x.dim.profundidade + '&altura=' + x.dim.altura;
+    function consultar() {
+      if (cr !== alvo || !$('#dlg-criar').open) return;
+      fetch(comLoja('api/modelo-3d' + q), { headers: cabecalhos(), cache: 'no-store' })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status); return j; }); })
+        .then(function (j) {
+          if (cr !== alvo) return;
+          if (j.status === 'SUCCEEDED') { crFinalizar(x, j); return; }
+          if (j.status === 'FAILED') { guardarTarefa(x.id, null); cr.erro = j.erro || 'A criação falhou. Tente com outras fotos.'; renderCriar(); return; }
+          cr.pct = Math.min(96, j.progresso || 0);
+          cr.status = j.status === 'PENDING' ? 'Na fila do serviço de 3D…' : 'Montando o modelo 3D… ' + cr.pct + '%';
+          var st = $('#cr-status'), br = $('#cr-barra');
+          if (st) st.textContent = cr.status; else renderCriar();
+          if (br) br.style.width = Math.max(4, cr.pct) + '%';
+          cr.timer = setTimeout(consultar, 5000);
+        })
+        .catch(function (e) {
+          if (cr !== alvo) return;
+          cr.erro = /failed to fetch|network|load failed/i.test(e.message) ? 'Sem conexão. Verifique a internet e toque em “Tentar de novo”.' : e.message;
+          renderCriar();
+        });
+    }
+    consultar();
+  }
+
+  // modelo pronto: aplica no produto, deixa o arquivo mais leve e guarda (ainda como rascunho)
+  function crFinalizar(x, j) {
+    var st = $('#cr-status'); if (st) st.textContent = 'Deixando o arquivo leve para o celular…';
+    var br = $('#cr-barra'); if (br) br.style.width = '98%';
+    guardarTarefa(x.id, null);
+    x.modelo = j.url; x.ilustrativo = false;
+    if (j.medidasCm && j.medidasCm.length === 3) x.dim = { largura: +j.medidasCm[0].toFixed(1), altura: +j.medidasCm[1].toFixed(1), profundidade: +j.medidasCm[2].toFixed(1) };
+    Promise.all([import(new URL('otimizar.mjs', document.baseURI).href), fetch(urlModelo(j.url)).then(function (r) { if (!r.ok) throw new Error('download'); return r.arrayBuffer(); })])
+      .then(function (r) { return r[0].otimizarGlb(new Uint8Array(r[1])); })
+      .then(function (res) {
+        if (!(res.depois < res.antes)) return;
+        return fetch(comLoja('api/modelo-arquivo') + '&nome=' + encodeURIComponent(slug(x.nome)), {
+          method: 'POST', headers: Object.assign({ 'content-type': 'model/gltf-binary' }, credenciais()), body: res.glb
+        }).then(function (r) { return r.ok ? r.json() : null; }).then(function (k) { if (k && k.url) x.modelo = k.url; });
+      })
+      .catch(function (e) { console.warn('[MenuReal] 3D mais leve', e); })   // sem problema: fica o arquivo original
+      .then(function () { return publicarRascunho().catch(function (e) { cr.erro = 'O 3D ficou pronto, mas não consegui salvar: ' + e.message; }); })
+      .then(function () { if (cr && cr.produtoId === x.id) { cr.passo = 'pronto'; renderCriar(); } });
+  }
+
+  function crConcluir(publicar) {
+    var x = crProduto(); if (!x) return;
+    x.oculto = !publicar;
+    var btns = $$('#criar-rodape button'); btns.forEach(function (b) { b.disabled = true; });
+    publicarRascunho().then(function () {
+      fecharDialogo($('#dlg-criar'));
+      toast(publicar ? '“' + x.nome + '” publicado na vitrine' : '“' + x.nome + '” guardado como rascunho');
+      if ($('#dlg-admin').open) { abertoNoAdmin = x.id; abaAdmin = 'produtos'; renderAdmin(); }
+    }).catch(function (e) { cr.erro = e.message; renderCriar(); });
+  }
+
+  $('#dlg-criar').addEventListener('change', function (e) {
+    if (e.target.name === 'cr-metodo') { cr.metodo = e.target.value; cr.fotos = cr.fotos.slice(0, crRegra().max); return; }
+    if (e.target.id === 'cr-cat') { crLerDados(); renderCriar(); var nc = $('#cr-novacat'); if (nc) nc.focus(); return; }
+    var inp = e.target.closest('[data-cr-foto]');
+    if (inp && inp.files && inp.files[0]) {
+      var k = Number(inp.getAttribute('data-cr-foto'));
+      reduzirImagem(inp.files[0]).then(function (r) {
+        cr.fotos[Math.min(k, cr.fotos.length)] = { base64: r.base64, previa: r.dataUrl }; cr.erro = ''; renderCriar();
+      }).catch(function () { cr.erro = 'Essa foto não abriu. Use JPG ou PNG, ou tire pela câmera.'; renderCriar(); });
+    }
+  });
+  $('#dlg-criar').addEventListener('click', function (e) {
+    var ir = e.target.closest('[data-cr-ir]');
+    if (ir) { crLerDados(); cr.erro = ''; cr.passo = ir.getAttribute('data-cr-ir'); renderCriar(); $('#criar-corpo').scrollTop = 0; return; }
+    var t = e.target.closest('[data-cr-tirar]');
+    if (t) { cr.fotos.splice(Number(t.getAttribute('data-cr-tirar')), 1); renderCriar(); return; }
+    if (e.target.closest('#cr-gerar')) { crGerar(); return; }
+    if (e.target.closest('[data-cr-retomar]')) { cr.erro = ''; renderCriar(); crAcompanhar(); return; }
+    if (e.target.closest('[data-cr-publicar]')) { crConcluir(true); return; }
+    if (e.target.closest('[data-cr-rascunho]')) { crConcluir(false); return; }
+    if (e.target.closest('[data-cr-refazer]')) { cr.fotos = []; cr.tarefa = null; cr.erro = ''; cr.passo = 'metodo'; renderCriar(); return; }
+    if (e.target.closest('[data-cr-arquivo]')) {
+      fecharDialogo($('#dlg-criar'));
+      if (!$('#dlg-admin').open) { rascunho = clonar(dados); abrirDialogo($('#dlg-admin')); }
+      abaAdmin = 'produtos'; renderAdmin();
+      var bn = $('#admin-novo'); if (bn) bn.click();
+      toast('Preencha o nome e envie o arquivo .glb em “3D do produto”.');
+    }
+  });
+  $('#dlg-criar').addEventListener('close', function () { if (cr) clearTimeout(cr.timer); if ($('#dlg-admin').open && rascunho) renderAdmin(); });
+
+  // Gerações recentes (aba Modelos 3D do painel)
+  function carregarGeracoes() {
+    var alvo = $('#geracoes'); if (!alvo) return;
+    fetch(comLoja('api/modelo-3d?geracoes=1'), { headers: cabecalhos(), cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status); return j; }); })
+      .then(function (j) {
+        var lista = j.geracoes || [];
+        var met = { foto_unica: 'Foto única', varias_fotos: 'Várias fotos' };
+        var rot = { PENDING: 'Na fila', IN_PROGRESS: 'Criando', SUCCEEDED: 'Pronto', FAILED: 'Falhou' };
+        alvo.innerHTML = lista.length ? '<ul class="geracoes">' + lista.map(function (g) {
+          var x = rascunho.produtos.filter(function (p) { return p.id === g.produto; })[0];
+          var andando = g.status === 'PENDING' || g.status === 'IN_PROGRESS';
+          return '<li><span class="estado estado--' + g.status.toLowerCase() + '">' + (rot[g.status] || g.status) + '</span>' +
+            '<div><strong>' + esc(g.nome || (x && x.nome) || 'Produto') + '</strong><small>' + esc(met[g.metodo] || g.metodo) + ' · ' + g.fotos + (g.fotos === 1 ? ' foto' : ' fotos') + ' · ' + new Date(g.criadaEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) +
+            (g.erro ? ' · ' + esc(g.erro) : '') + '</small></div>' +
+            (andando && x ? '<button class="btn btn--contorno btn--p" type="button" data-acompanhar="' + esc(g.id) + '" data-prod="' + esc(x.id) + '" data-met="' + esc(g.metodo) + '">Acompanhar</button>' : '') + '</li>';
+        }).join('') + '</ul>' : '<p class="mini">Nenhuma criação ainda. Use “Criar produto 3D” para começar.</p>';
+      })
+      .catch(function (e) { alvo.innerHTML = '<p class="mini">' + esc(e.message) + '</p>'; });
+  }
+
   // Painel do dono da plataforma: contas dos estabelecimentos
   function carregarLojas() {
     var alvo = $('#lojas');
@@ -5340,15 +5786,15 @@
           (j.contas.length
             ? '<p class="mini">' + resumoContas(j.contas) + '</p><ul class="lojas">' + j.contas.map(htmlLojaDono).join('') + '</ul>'
             : '<p class="mini">Nenhum estabelecimento ainda.</p>') +
-          htmlKiwifyDono(j) +
+          htmlKiwifyDono(j) + htmlGeracoesDono(j) +
           '<div class="nova-loja" id="pedidos-demo"><h4>Pedidos de demonstração</h4><p class="mini">Carregando…</p></div>' +
           '<div class="nova-loja"><h4>Seu WhatsApp de suporte</h4>' +
             campo('As lojas veem este número para falar com você (ativar, tirar dúvidas, recuperar senha)', '<input id="suporte-num" inputmode="numeric" maxlength="15" placeholder="DDD + número" value="' + esc(String(j.suporte || '').replace(/^55/, '')) + '">') +
             '<button class="btn btn--sec" type="button" id="suporte-salvar">Salvar WhatsApp</button></div>' +
           '<div class="nova-loja"><h4>Nova loja (ou nova senha)</h4>' +
-            campo('Nome', '<input id="nl-nome" maxlength="60" placeholder="Confeitaria Doce Lar, Móveis Silva…">') +
+            campo('Nome', '<input id="nl-nome" maxlength="60" placeholder="Loja Aurora, Móveis Silva…">') +
             campo('Endereço da página', '<input id="nl-slug" maxlength="40" placeholder="doce-lar" autocapitalize="off">', location.host + '/<endereço>') +
-            campo('Ramo', '<select id="nl-tipo"><option value="moveis">Loja de móveis</option><option value="planejados">Móveis planejados</option><option value="decoracao">Decoração</option><option value="outros">Outros produtos</option></select>') +
+            campo('Ramo', '<select id="nl-tipo"><option value="moda">Roupas e calçados</option><option value="moveis">Móveis</option><option value="planejados">Móveis planejados</option><option value="eletronicos">Eletrônicos</option><option value="decoracao">Decoração</option><option value="cosmeticos">Cosméticos</option><option value="esportes">Artigos esportivos</option><option value="acessorios">Acessórios</option><option value="outros">Outros produtos</option></select>') +
             campo('E-mail do dono', '<input id="nl-email" type="email" maxlength="120">') +
             campo('Senha inicial (8+ caracteres)', '<input id="nl-senha" type="text" maxlength="120" autocomplete="off">') +
             '<div class="linha-acoes"><button class="btn btn--primario" type="button" id="loja-criar">Criar conta</button>' +
@@ -5360,6 +5806,16 @@
         sl.addEventListener('input', function () { sl.dataset.mexido = '1'; });
       })
       .catch(function (e) { alvo.innerHTML = '<div class="ar-indisp" role="alert">' + esc(e.message) + '</div><button class="btn btn--sec btn--bloco" type="button" id="lojas-abrir">Tentar de novo</button>'; });
+  }
+  // Gerações 3D de todas as lojas por mês (cada uma gasta créditos pagos do provedor)
+  function htmlGeracoesDono(j) {
+    var g = j.geracoes || [];
+    var met = { foto_unica: 'Foto única', varias_fotos: 'Várias fotos' };
+    return '<details class="conta-det"><summary>Gerações 3D por mês (custo com o provedor)</summary>' +
+      (g.length ? '<table class="tabela-mini"><thead><tr><th>Mês</th><th>Método</th><th>Pedidos</th><th>Prontas</th><th>Falhas</th></tr></thead><tbody>' + g.map(function (x) {
+        return '<tr><td>' + esc(x.mes) + '</td><td>' + esc(met[x.metodo] || x.metodo) + ' · ' + esc(x.provedor) + '</td><td>' + x.n + '</td><td>' + (x.prontas || 0) + '</td><td>' + (x.falhas || 0) + '</td></tr>';
+      }).join('') + '</tbody></table><p class="mini">Confira o valor cobrado por geração na conta do provedor (Meshy → API → créditos).</p>'
+        : '<p class="mini">Nenhuma geração registrada ainda. O histórico começa a contar a partir desta versão.</p>') + '</details>';
   }
   function htmlKiwifyDono(j) {
     var ck = j.checkouts || {}, pags = j.pagamentos || [];
@@ -5395,7 +5851,7 @@
         var novos = lista.filter(function (x) { return !x.atendido; }).length;
         alvo.innerHTML = '<h4>Pedidos de demonstração' + (novos ? ' <span class="contador-novo">' + novos + ' novo' + (novos > 1 ? 's' : '') + '</span>' : '') + '</h4>' +
           (lista.length ? '<ul class="pedidos-demo">' + lista.map(function (x) {
-            var zap = 'https://wa.me/' + (x.whatsapp.length <= 11 ? '55' : '') + x.whatsapp + '?text=' + encodeURIComponent('Olá! Aqui é do MenuReal. Recebi seu pedido de demonstração para a ' + x.loja + '. Pode me mandar fotos de 2 ou 3 móveis que vocês mais vendem?');
+            var zap = 'https://wa.me/' + (x.whatsapp.length <= 11 ? '55' : '') + x.whatsapp + '?text=' + encodeURIComponent('Olá! Aqui é do MenuReal. Recebi seu pedido de demonstração para a ' + x.loja + '. Pode me mandar fotos de 2 ou 3 produtos que vocês mais vendem?');
             return '<li class="' + (x.atendido ? 'pedido-ok' : '') + '"><div><strong>' + esc(x.loja) + '</strong><small>' + esc(x.whatsapp) + (x.cidade ? ' · ' + esc(x.cidade) : '') + ' · ' + new Date(x.criadoEm).toLocaleDateString('pt-BR') + '</small></div>' +
               '<div class="linha-acoes"><a class="btn btn--sec btn--p" href="' + esc(zap) + '" target="_blank" rel="noopener">Chamar no WhatsApp</a>' +
               '<button class="btn btn--fantasma btn--p" type="button" data-pedido-ok="' + x.id + '" data-v="' + (x.atendido ? 0 : 1) + '">' + (x.atendido ? 'Desmarcar' : 'Marcar como atendido') + '</button>' +
@@ -5493,7 +5949,7 @@
     { id: 'fundador', nome: 'Fundador', preco: 'R$ 49', per: '/mês', selo: 'Vagas para as primeiras lojas',
       itens: ['Tudo do plano Loja', 'Preço fixo por 12 meses', 'Ajuda para montar os primeiros produtos'] },
     { id: 'loja', nome: 'Loja', preco: 'R$ 99', per: '/mês', selo: '',
-      itens: ['Catálogo com endereço próprio', 'Móveis em 3D e na câmera, no tamanho real', '“Cabe no meu espaço?” e troca de cores (quando o 3D tiver as cores)', 'Orçamentos direto no WhatsApp', 'Cartaz com QR code e números de visitas', 'Até 10 criações de 3D por fotos por mês'] },
+      itens: ['Vitrine com endereço próprio', 'Até 10 criações de 3D por fotos por mês', 'Até 500 produtos, com fotos e 3D', 'Visualizador 3D, tela cheia e no espaço real', 'Pedidos direto no WhatsApp', 'QR code, etiquetas e números de visitas'] },
     { id: 'anual', nome: 'Loja anual', preco: 'R$ 990', per: '/ano', selo: '2 meses grátis',
       itens: ['Tudo do plano Loja', 'Sai por R$ 82,50 por mês'] }
   ];
@@ -5690,7 +6146,7 @@
   // ---------------------------------------------------------------------
   // Cadastro da loja pelo próprio lojista (7 dias grátis)
   // ---------------------------------------------------------------------
-  var cad = { nome: '', slug: '', tipo: 'moveis', whatsapp: '', email: '', senha: '', mexido: false };
+  var cad = { nome: '', slug: '', tipo: 'moda', whatsapp: '', email: '', senha: '', mexido: false };
   var cadSeq = 0;
   var cadastroPosCompra = false;
   function abrirCadastro(posCompra) {
@@ -5701,15 +6157,17 @@
     fetch('api/cadastro', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { suporteMenuReal = j.suporte || SUPORTE_PADRAO; }).catch(function () { /* ok */ });
   }
   function renderCadastro(erro, campoErro) {
-    var tipos = [['moveis', 'Loja de móveis', 'sofás, mesas, cadeiras, camas…'], ['planejados', 'Móveis planejados', 'cozinhas, dormitórios, armários…'], ['decoracao', 'Decoração', 'luminárias, tapetes, vasos, quadros…'], ['outros', 'Outros produtos', 'eletros, presentes, o que for…']];
+    var tipos = [['moda', 'Roupas e calçados', 'tênis, bolsas, roupas…'], ['moveis', 'Móveis', 'sofás, mesas, cadeiras, camas…'], ['planejados', 'Móveis planejados', 'cozinhas, dormitórios…'],
+      ['eletronicos', 'Eletrônicos', 'áudio, celulares, informática…'], ['decoracao', 'Decoração', 'luminárias, vasos, quadros…'], ['cosmeticos', 'Cosméticos', 'maquiagem, perfumes…'],
+      ['esportes', 'Artigos esportivos', 'equipamentos, garrafas…'], ['acessorios', 'Acessórios', 'relógios, óculos, joias…'], ['outros', 'Outros produtos', 'presentes, o que for…']];
     var c = function (rot, id, attrs, ajuda) { return campo(rot, '<input id="cad-' + id + '" ' + attrs + ' value="' + esc(cad[id]) + '"' + (campoErro === id ? ' aria-invalid="true"' : '') + '>', ajuda); };
     $('#cadastro-corpo').innerHTML =
       '<div class="cadastro">' +
         (cadastroPosCompra
           ? '<p class="cadastro__intro cadastro__pago"><strong>Pagamento recebido, obrigado!</strong> Agora crie a conta da sua loja. <strong>Use o mesmo e-mail da compra</strong>: assim o seu plano é liberado na hora.</p>'
-          : '<p class="cadastro__intro"><strong>7 dias grátis, sem cartão.</strong> Sua loja ganha um endereço próprio com os móveis em 3D, no tamanho real, na casa do cliente, e orçamentos pelo WhatsApp.</p>') +
-        c('Nome da loja', 'nome', 'maxlength="60" autocomplete="organization" placeholder="Ex.: Casa & Sala Móveis"') +
-        '<label class="campo">Endereço do seu catálogo<span class="cad-slug"><span>' + esc(location.host) + '/</span><input id="cad-slug" maxlength="40" autocapitalize="off" autocomplete="off" spellcheck="false" value="' + esc(cad.slug) + '"' + (campoErro === 'slug' ? ' aria-invalid="true"' : '') + '></span>' +
+          : '<p class="cadastro__intro"><strong>7 dias grátis, sem cartão.</strong> Sua loja ganha uma vitrine com endereço próprio, produtos em 3D criados a partir de fotos e pedidos pelo WhatsApp.</p>') +
+        c('Nome da loja', 'nome', 'maxlength="60" autocomplete="organization" placeholder="Ex.: Loja Aurora"') +
+        '<label class="campo">Endereço da sua vitrine<span class="cad-slug"><span>' + esc(location.host) + '/</span><input id="cad-slug" maxlength="40" autocapitalize="off" autocomplete="off" spellcheck="false" value="' + esc(cad.slug) + '"' + (campoErro === 'slug' ? ' aria-invalid="true"' : '') + '></span>' +
           '<small id="cad-slug-st" aria-live="polite">Letras minúsculas, números e hífen.</small></label>' +
         '<fieldset class="campo"><legend>Tipo de loja</legend><div class="opcoes">' + tipos.map(function (t) {
           return '<label class="opcao"><input type="radio" name="cad-tipo" value="' + t[0] + '"' + (cad.tipo === t[0] ? ' checked' : '') + '><span>' + t[1] + '<small>' + t[2] + '</small></span></label>';
@@ -5841,15 +6299,15 @@
   };
   var TUTORIAIS = {
     cliente: [
-      ['#7B2CBF', IC.toque, 'Escolha o móvel', 'Toque na foto ou no + . Dá para girar o móvel com o dedo e ver de todos os lados.'],
-      ['#FF3D8B', IC.pincel, 'Escolha a cor', 'Se o móvel tiver outras cores de tecido ou acabamento, toque na cor: o 3D muda na hora.'],
-      ['#0096C7', IC.camera, 'Veja na sua casa', 'Toque em “Ver na sua casa” e aponte o celular para o chão: o móvel aparece no tamanho real, com as medidas.'],
+      ['#7B2CBF', IC.toque, 'Escolha o produto', 'Toque na foto ou no + . Dá para girar o produto com o dedo, aproximar e abrir em tela cheia.'],
+      ['#FF3D8B', IC.pincel, 'Escolha a cor', 'Se o produto tiver outras cores, toque na cor: o 3D muda na hora.'],
+      ['#0096C7', IC.camera, 'Veja na sua casa', 'Toque em “Ver na sua casa” e aponte o celular para o lugar: o produto aparece no tamanho real, com as medidas.'],
       ['#FF8A00', IC.sacola, 'Monte a lista', 'Adicione o que gostou ao orçamento. “Ver os itens juntos” mostra tudo lado a lado.'],
       ['#2E9E4F', IC.zap, 'Peça o orçamento', 'Toque em Orçamento → Continuar: a lista vai para o WhatsApp da loja, com as medidas de cada item.']
     ],
     loja: [
       ['#7B2CBF', IC.chave, 'Crie e entre', 'Toque em “Criar meu catálogo grátis”. Depois, para editar, use o botão de ajustes no topo da sua página.'],
-      ['#FF3D8B', IC.lista, 'Seus produtos', 'Na aba Produtos: nome, preço e as medidas reais do móvel (largura, profundidade e altura).'],
+      ['#FF3D8B', IC.lista, 'Seus produtos', 'Use “Criar produto 3D”: envie a foto, confira o resultado e publique. Na aba Produtos você edita nome, preço e medidas.'],
       ['#9D4EDD', IC.copo, 'O 3D de verdade', 'Em cada produto, envie o arquivo 3D da fábrica (.glb) ou crie a partir de fotos. Sem 3D, o cliente não vê na casa dele.'],
       ['#0096C7', IC.moto, 'Entrega e orçamento', 'Na aba Pedidos: entrega ou retirada, taxa por bairro e o seu WhatsApp, que recebe os orçamentos.'],
       ['#FF8A00', IC.pincel, 'A cara da loja', 'Na aba Visual: cores, logo e foto de capa. Toque sempre em “Salvar alterações” para publicar.'],
@@ -6302,6 +6760,12 @@
       toast('Sua loja está no ar! Ajuste preços, horário e WhatsApp e toque em Salvar.');
       return;
     }
+    // entrou pela página inicial: abre o painel direto
+    if (/[?&]painel=1/.test(location.search) && LOJA && lerTokenLoja()) {
+      try { history.replaceState(null, '', location.pathname); } catch (e) { /* ok */ }
+      $('#btn-admin').click();
+      return;
+    }
     abrirProdutoDoLink();
   });
   setInterval(renderCabecalho, 60000);
@@ -6342,6 +6806,37 @@
   })();
   $('#land-criar').addEventListener('click', abrirCadastro);
   $('#land-criar-2').addEventListener('click', abrirCadastro);
+  $('#btn-comecar-topo').addEventListener('click', abrirCadastro);
+  $('#btn-entrar-topo').addEventListener('click', function () {
+    rascunho = clonar(dados); abaAdmin = '';
+    loginInicio = true; renderLogin(); abrirDialogo($('#dlg-admin'));
+  });
+
+  // Página inicial: vitrine com produtos de vários segmentos e comparação imagem x 3D
+  (function () {
+    var mv = $('#land-modelo'), fig = mv && mv.closest('.lx-vitrine');
+    if (!mv) return;
+    var marcar = function () { fig.classList.add('mexeu'); };
+    mv.addEventListener('camera-change', function (e) { if (e.detail && e.detail.source === 'user-interaction') marcar(); });
+    $('.lx-segmentos').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-seg]'); if (!b || b.getAttribute('aria-selected') === 'true') return;
+      $$('.lx-segmentos [data-seg]').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); });
+      mv.setAttribute('camera-orbit', b.getAttribute('data-orbita'));
+      mv.src = b.getAttribute('data-seg');
+      mv.addEventListener('load', function () {
+        try { mv.resetTurntableRotation(0); mv.jumpCameraToGoal(); } catch (er) { /* versão antiga do model-viewer */ }
+      }, { once: true });
+      mv.alt = b.getAttribute('data-nome') + ' em 3D: arraste para girar';
+      $('#land-nome').textContent = b.getAttribute('data-nome');
+      $('#land-med').textContent = b.getAttribute('data-med');
+    });
+    var cmp = $('#land-comparar');
+    $('.lx-cores').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-cor]'); if (!b || !cmp) return;
+      $$('.lx-cores [data-cor]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      try { cmp.variantName = b.getAttribute('data-cor'); } catch (er) { /* 3D ainda carregando */ }
+    });
+  })();
   $('#lp-planos').innerHTML = htmlPlanos(null);
   $('#lp-planos').addEventListener('click', function (e) { if (e.target.closest('[data-plano]')) abrirCadastro(); });
   // Pedido de demonstração: o lojista deixa o nome da loja e o WhatsApp; aparece no painel do dono
@@ -6353,15 +6848,15 @@
   function renderContato(erro, campoErro, enviado) {
     if (enviado) {
       $('#contato-corpo').innerHTML = '<div class="contato-ok"><strong>Recebemos seu pedido!</strong>' +
-        '<p>Vamos chamar no WhatsApp <b>' + esc(contato.whatsapp) + '</b> para montar a demonstração com os móveis da <b>' + esc(contato.loja) + '</b>.</p>' +
+        '<p>Vamos chamar no WhatsApp <b>' + esc(contato.whatsapp) + '</b> para montar a demonstração com os produtos da <b>' + esc(contato.loja) + '</b>.</p>' +
         '<p class="mini">Com pressa? Fale direto com a gente pelo botão de suporte.</p></div>';
       $('#contato-rodape').innerHTML = '<button class="btn btn--primario btn--bloco" type="button" data-fechar>Fechar</button>';
       return;
     }
     var c = function (rot, id, attrs) { return campo(rot, '<input id="ct-' + id + '" ' + attrs + ' value="' + esc(contato[id]) + '"' + (campoErro === id ? ' aria-invalid="true"' : '') + '>'); };
     $('#contato-corpo').innerHTML =
-      '<p class="cadastro__intro">Deixe o contato da sua loja. A gente monta uma página de teste com <strong>2 ou 3 móveis seus</strong> em 3D e te mostra pelo WhatsApp, sem custo e sem compromisso.</p>' +
-      c('Nome da loja', 'loja', 'maxlength="80" autocomplete="organization" placeholder="Ex.: Casa & Sala Móveis"') +
+      '<p class="cadastro__intro">Deixe o contato da sua loja. A gente monta uma página de teste com <strong>2 ou 3 produtos seus</strong> em 3D e te mostra pelo WhatsApp, sem custo e sem compromisso.</p>' +
+      c('Nome da loja', 'loja', 'maxlength="80" autocomplete="organization" placeholder="Ex.: Loja Aurora"') +
       c('WhatsApp (com DDD)', 'whatsapp', 'inputmode="tel" maxlength="16" autocomplete="tel" placeholder="DDD + número"') +
       c('Cidade (opcional)', 'cidade', 'maxlength="60" autocomplete="address-level2"') +
       '<input id="ct-site" tabindex="-1" autocomplete="off" aria-hidden="true" class="isca">' +

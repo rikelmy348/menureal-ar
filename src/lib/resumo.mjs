@@ -27,7 +27,7 @@ export function textoResumo(loja, r, origem) {
   ];
   if (s.qr) linhas.push(`• ${s.qr} abriram um produto pelo QR das etiquetas`);
   if (r.top.length) linhas.push('', 'Mais vistos:', ...r.top.map((t, i) => `${i + 1}. ${t.nome} (${t.n})`));
-  if (!s.visita) linhas.push('', 'Dica: mande o link do catálogo para os clientes e cole as etiquetas com QR Code nos móveis da loja.');
+  if (!s.visita) linhas.push('', 'Dica: mande o link do catálogo para os clientes e cole as etiquetas com QR Code nos produtos da loja.');
   linhas.push('', `Ver mais: ${origem}/${loja.slug}`);
   return linhas.join('\n');
 }
@@ -45,7 +45,7 @@ function htmlResumo(loja, r, origem) {
       ${bloco(s.visita, 'visitas', variacao(s.visita, r.anterior.visita))}${bloco(s.ar, 'viram na câmera')}${bloco(s.pedido, orc + ' enviados')}
     </tr></table>
     ${r.top.length ? `<h2 style="font-size:16px;margin:22px 0 8px">Mais vistos</h2><ol style="margin:0;padding-left:20px">${r.top.map((t) => `<li style="margin:4px 0">${esc(t.nome)} <span style="color:#55605A">(${t.n})</span></li>`).join('')}</ol>` : ''}
-    ${!s.visita ? '<p style="margin:20px 0 0;font-size:14px">Dica: mande o link do catálogo para os clientes e cole as etiquetas com QR Code nos móveis da loja (painel → Divulgar).</p>' : ''}
+    ${!s.visita ? '<p style="margin:20px 0 0;font-size:14px">Dica: mande o link do catálogo para os clientes e cole as etiquetas com QR Code nos produtos da loja (painel → Divulgar).</p>' : ''}
     <p style="margin:24px 0"><a href="${origem}/${loja.slug}" style="display:inline-block;background:#1B1D1A;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:700">Abrir meu painel</a></p>
     <p style="font-size:12px;color:#8A8F88">Você recebe este resumo toda segunda. Para parar, desligue em Painel → Início → Resumo da semana.</p>
   </div></body></html>`;

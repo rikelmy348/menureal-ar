@@ -1,0 +1,14 @@
+Modelos 3D da demonstração (página inicial) — Khronos glTF Sample Assets
+https://github.com/KhronosGroup/glTF-Sample-Assets
+
+tenis.glb     MaterialsVariantsShoe   © 2021 Shopify — CC BY 4.0
+              (texturas reduzidas para 1024 px; nomes das cores traduzidos: Azul, Rosa, Preto)
+garrafa.glb   WaterBottle             Microsoft — CC0 1.0 (texturas reduzidas)
+radio.glb     BoomBox                 Microsoft — CC0 1.0 (texturas reduzidas; escala ajustada para 32 cm)
+tenis-foto.jpg  imagem parada gerada a partir de tenis.glb (comparação "imagem x 3D")
+
+Móveis (sofá, poltronas, puff, vaso): veja assets/moveis/CREDITOS.txt (Wayfair e outros).
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+CC0 1.0:   https://creativecommons.org/publicdomain/zero/1.0/
+Preços e nomes de produtos da demonstração são fictícios.

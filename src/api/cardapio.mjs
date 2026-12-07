@@ -25,6 +25,12 @@ export default async function cardapio(req, env) {
           plano: dados.padaria.plano, abre: '00:00', fecha: '00:00', dias: [] }, categorias: [], produtos: [] });
       }
     }
+    // produtos despublicados (rascunhos) só aparecem para a própria loja
+    if (dados.produtos.some((p) => p.oculto)) {
+      let dono = false;
+      try { await autorizar(req, env, slug); dono = true; } catch { /* cliente */ }
+      if (!dono) dados.produtos = dados.produtos.filter((p) => !p.oculto);
+    }
     return json(dados);
   }
   if (req.method !== 'PUT') return json({ erro: 'Use GET ou PUT.' }, 405);

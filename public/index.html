@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>MenuReal — catálogo 3D e realidade aumentada para lojas de móveis</title>
-  <meta name="description" content="Catálogo de móveis em 3D e realidade aumentada: o cliente vê o móvel no tamanho real, na casa dele, antes de comprar.">
-  <meta name="theme-color" content="#F3F5F1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0A130F" media="(prefers-color-scheme: dark)">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231F4D3A'/%3E%3Cpath d='M32 13 50 23v18L32 51 14 41V23z' fill='none' stroke='%23C9E26B' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M14 23l18 10 18-10M32 33v18' fill='none' stroke='%23C9E26B' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="preload" href="vendor/fontes/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <title>MenuReal — seus produtos em 3D interativo</title>
+  <meta name="description" content="Transforme fotografias em experiências 3D interativas. Uma vitrine própria para sua loja, em que o cliente gira, aproxima e vê o produto no espaço real.">
+  <meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B0B0C" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B0B0C'/%3E%3Cpath d='M32 13 50 23v18L32 51 14 41V23z' fill='none' stroke='%23E2B15B' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M14 23l18 10 18-10M32 33v18' fill='none' stroke='%23E2B15B' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="vendor/fontes/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -28,6 +28,8 @@
         <span class="logo__txt">MenuReal</span><span class="logo__ar">AR</span>
       </a>
       <div class="topbar__acoes">
+        <button class="btn btn--fantasma btn--p so-inicio" id="btn-entrar-topo" type="button">Entrar</button>
+        <button class="btn btn--primario btn--p so-inicio" id="btn-comecar-topo" type="button">Começar<span class="longo">&nbsp;agora</span></button>
         <button class="icone-btn icone-btn--ajuda" id="btn-ajuda" type="button" aria-label="Como usar">?</button>
         <button class="icone-btn" id="btn-admin" type="button" aria-label="Abrir painel administrativo">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
@@ -45,62 +47,139 @@
   <main id="cardapio">
     <!-- Página inicial: apresentação para lojistas (escondida nas páginas das lojas) -->
     <section class="landing" id="landing" hidden aria-labelledby="land-titulo">
-      <!-- 1. Apresentação: o que é, para quem, e o produto de verdade funcionando -->
-      <div class="lp-hero">
-        <div class="lp-hero__texto">
-          <p class="lp-etiqueta">Catálogo 3D para lojas de móveis</p>
-          <h1 class="lp-titulo" id="land-titulo">Venda mais móveis: o cliente vê o produto <em>na casa dele</em>, no tamanho real</h1>
-          <p class="lp-sub">Seus móveis em 3D e em realidade aumentada, num link para mandar no WhatsApp e no Instagram. O cliente tira a dúvida de tamanho e de estilo, e o pedido de orçamento chega pronto para você.</p>
-          <div class="lp-acoes">
-            <button class="btn btn--sol" type="button" id="land-criar">Testar grátis por 7 dias</button>
-            <a class="btn btn--vidro" href="#land-demo">Ver demonstração</a>
+      <!-- 1. Apresentação -->
+      <div class="lx-hero">
+        <div class="lx-hero__texto">
+          <p class="lx-eyebrow"><span class="lx-ponto" aria-hidden="true"></span>Produtos em 3D para qualquer loja</p>
+          <h1 class="lx-titulo" id="land-titulo">Seus produtos, em uma nova dimensão.</h1>
+          <p class="lx-sub">Transforme fotografias em experiências 3D interativas e permita que seus clientes explorem seus produtos de qualquer ângulo.</p>
+          <div class="lx-acoes">
+            <button class="btn btn--primario btn--g" type="button" id="land-criar">Começar agora</button>
+            <a class="btn btn--contorno btn--g" href="#land-demo">Ver demonstração</a>
           </div>
-          <p class="lp-demo-link">Prefere que a gente mostre com os seus móveis? <button type="button" class="link-botao" data-pedir-demo>Peça uma demonstração</button></p>
-          <ul class="lp-garantias">
-            <li>Sem aplicativo</li><li>Sem cartão no teste</li><li>Pronto no mesmo dia</li>
+          <ul class="lx-garantias">
+            <li>7 dias grátis</li><li>Sem aplicativo</li><li>Celular e computador</li>
           </ul>
         </div>
-        <figure class="lp-palco">
-          <model-viewer id="land-modelo" src="assets/moveis/sofa-veludo.glb" alt="Sofá de veludo em 3D, que pode ser girado e visto na sua casa"
-            camera-controls auto-rotate auto-rotate-delay="0" rotation-per-second="18deg" interaction-prompt="none" disable-zoom
-            ar ar-modes="scene-viewer webxr quick-look" ar-scale="fixed" ar-placement="floor"
-            environment-image="assets/estudio.hdr" tone-mapping="neutral" shadow-intensity="1.1" shadow-softness="0.8" camera-orbit="25deg 75deg auto">
-            <button slot="ar-button" class="lp-ar">Ver na minha casa</button>
-          </model-viewer>
-          <figcaption><strong>Sofá 3 lugares Veludo</strong> · 219 × 102 × 79 cm<span>Gire com o dedo. No celular, toque em “Ver na minha casa”.</span></figcaption>
+        <figure class="lx-vitrine" aria-label="Exemplos de produtos em 3D de vários segmentos">
+          <div class="lx-vitrine__palco">
+            <model-viewer id="land-modelo" src="assets/demo/tenis.glb" alt="Tênis em 3D: arraste para girar"
+              camera-controls auto-rotate auto-rotate-delay="2500" rotation-per-second="16deg" interaction-prompt="none" disable-zoom touch-action="pan-y"
+              environment-image="assets/estudio.hdr" tone-mapping="neutral" shadow-intensity="1" shadow-softness="0.9" camera-orbit="-35deg 72deg auto" exposure="1.05"></model-viewer>
+            <span class="lx-vitrine__dica" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Arraste para girar
+            </span>
+          </div>
+          <div class="lx-segmentos" role="tablist" aria-label="Escolha um segmento">
+            <button type="button" role="tab" aria-selected="true" data-seg="assets/demo/tenis.glb" data-orbita="-35deg 72deg auto" data-nome="Tênis de corrida" data-med="30 × 12 × 15 cm">Calçados</button>
+            <button type="button" role="tab" aria-selected="false" data-seg="assets/moveis/sofa-veludo.glb" data-orbita="25deg 75deg auto" data-nome="Sofá 3 lugares" data-med="219 × 102 × 79 cm">Móveis</button>
+            <button type="button" role="tab" aria-selected="false" data-seg="assets/demo/radio.glb" data-orbita="-40deg 75deg auto" data-nome="Rádio portátil" data-med="32 × 31 × 32 cm">Eletrônicos</button>
+            <button type="button" role="tab" aria-selected="false" data-seg="assets/demo/garrafa.glb" data-orbita="20deg 80deg auto" data-nome="Garrafa térmica" data-med="11 × 11 × 26 cm">Esportes</button>
+            <button type="button" role="tab" aria-selected="false" data-seg="assets/moveis/vaso-flores.glb" data-orbita="20deg 75deg auto" data-nome="Vaso com flores" data-med="22 × 14 × 20 cm">Decoração</button>
+          </div>
+          <figcaption class="lx-vitrine__leg"><strong id="land-nome">Tênis de corrida</strong><span id="land-med">30 × 12 × 15 cm</span></figcaption>
         </figure>
       </div>
 
-      <!-- 2. Para quem é -->
-      <div class="lp-bloco" aria-labelledby="lp-quem">
-        <h2 id="lp-quem">Para quem é o MenuReal</h2>
-        <p class="lp-bloco__sub">Para lojas que vendem produtos em que o cliente pergunta: <strong>“será que cabe? será que combina?”</strong></p>
-        <div class="lp-cartoes">
-          <article class="lp-cartao"><span class="lp-ico" aria-hidden="true">🛋️</span><h3>Lojas de móveis</h3><p>Sofás, mesas, cadeiras, camas e racks. O cliente vê o tamanho real antes de sair de casa.</p></article>
-          <article class="lp-cartao"><span class="lp-ico" aria-hidden="true">📐</span><h3>Móveis planejados</h3><p>Cozinhas, dormitórios e armários. Use o 3D que a sua equipe já desenha no projeto.</p></article>
-          <article class="lp-cartao"><span class="lp-ico" aria-hidden="true">🪴</span><h3>Decoração</h3><p>Tapetes, luminárias, vasos e espelhos. Ele confere se o tamanho fica bom no ambiente.</p></article>
+      <!-- 2. Foto x 3D -->
+      <div class="lx-bloco" aria-labelledby="lx-comparar">
+        <p class="lx-rotulo">A diferença</p>
+        <h2 id="lx-comparar" class="lx-h2">Uma foto mostra um ângulo. O 3D mostra o produto.</h2>
+        <div class="lx-comparar">
+          <figure class="lx-card lx-card--foto">
+            <div class="lx-card__midia"><img src="assets/demo/tenis-foto.jpg" alt="Imagem parada do tênis, vista de lado" loading="lazy" width="900" height="900"></div>
+            <figcaption><span class="lx-tag">Imagem parada</span><strong>Um ângulo, uma cor</strong><span>O cliente imagina o resto e pergunta no WhatsApp.</span></figcaption>
+          </figure>
+          <figure class="lx-card lx-card--3d">
+            <div class="lx-card__midia">
+              <model-viewer id="land-comparar" src="assets/demo/tenis.glb" alt="O mesmo tênis em 3D interativo" loading="lazy" camera-controls disable-zoom interaction-prompt="none" touch-action="pan-y"
+                environment-image="assets/estudio.hdr" tone-mapping="neutral" shadow-intensity="1" shadow-softness="0.9" camera-orbit="0deg 84deg auto" exposure="1.05"></model-viewer>
+              <div class="lx-cores" role="group" aria-label="Cores do tênis">
+                <button type="button" data-cor="Azul" aria-pressed="true" style="--c:#1F7FB8" aria-label="Azul"></button>
+                <button type="button" data-cor="Rosa" aria-pressed="false" style="--c:#D9A4A2" aria-label="Rosa"></button>
+                <button type="button" data-cor="Preto" aria-pressed="false" style="--c:#1D1D1F" aria-label="Preto"></button>
+              </div>
+            </div>
+            <figcaption><span class="lx-tag lx-tag--ativo">3D interativo</span><strong>Todos os ângulos, todas as cores</strong><span>Gire com o dedo e troque a cor. É o mesmo produto.</span></figcaption>
+          </figure>
         </div>
       </div>
 
-      <!-- 3. Benefício comercial -->
-      <div class="lp-bloco" aria-labelledby="lp-por-que">
-        <h2 id="lp-por-que">Por que isso ajuda a vender</h2>
-        <div class="lp-beneficios">
-          <div class="lp-beneficio"><h3>Menos venda perdida por dúvida</h3><p>A dúvida de tamanho é um dos maiores motivos para o cliente “pensar mais um pouco” e sumir. Aqui ele resolve na hora, com o produto na sala dele.</p></div>
-          <div class="lp-beneficio"><h3>Orçamento pronto no WhatsApp</h3><p>O pedido chega com produto, cor, medidas e endereço. Sua equipe atende quem já decidiu, sem perder tempo com perguntas repetidas.</p></div>
-          <div class="lp-beneficio"><h3>Menos troca por medida errada</h3><p>Com o “Cabe no meu espaço?”, o cliente digita a medida do lugar e o catálogo responde se cabe e quanto sobra.</p></div>
-          <div class="lp-beneficio"><h3>Tecnologia de grande marca</h3><p>3D e realidade aumentada costumam ser coisa de rede grande. Com o MenuReal, sua loja oferece isso com uma mensalidade de loja de bairro.</p></div>
-        </div>
-        <div class="lp-zap" aria-label="Exemplo de pedido de orçamento recebido no WhatsApp">
-          <p class="lp-zap__rot">Exemplo do que chega no seu WhatsApp</p>
-          <div class="lp-zap__bolha"><strong>Pedido de orçamento — Sua Loja</strong><br><br>1x Sofá 3 lugares Veludo — cor Azul-marinho (218,8 × 102,3 × 78,8 cm) — R$ 3.899,00<br><br><strong>Total: R$ 3.899,00</strong><br>Cliente: Ana · Entrega no bairro Centro</div>
+      <!-- 3. Como funciona -->
+      <div class="lx-bloco" aria-labelledby="lx-como">
+        <p class="lx-rotulo">Como funciona</p>
+        <h2 id="lx-como" class="lx-h2">Da foto à vitrine em três passos.</h2>
+        <ol class="lx-passos">
+          <li>
+            <span class="lx-passos__n">1</span>
+            <h3>Tire uma foto</h3>
+            <p>Uma foto do produto com fundo liso. Para mais fidelidade, envie de 2 a 4 fotos de ângulos diferentes.</p>
+          </li>
+          <li>
+            <span class="lx-passos__n">2</span>
+            <h3>A IA monta o 3D</h3>
+            <p>Um serviço especializado em reconstrução 3D cria o modelo em poucos minutos. Você confere antes de publicar.</p>
+          </li>
+          <li>
+            <span class="lx-passos__n">3</span>
+            <h3>O cliente explora</h3>
+            <p>O produto aparece na sua vitrine com link próprio. O cliente gira, aproxima, abre em tela cheia e vê no espaço real.</p>
+          </li>
+        </ol>
+        <p class="lx-nota">Com uma foto só, as partes que não aparecem nela (como as costas) são estimadas pela IA. Com várias fotos, o resultado fica mais fiel. Se você já tem o arquivo 3D do produto (.glb), é só enviar.</p>
+      </div>
+
+      <!-- 4. Segmentos -->
+      <div class="lx-bloco" aria-labelledby="lx-quem">
+        <p class="lx-rotulo">Para quem é</p>
+        <h2 id="lx-quem" class="lx-h2">Para qualquer loja que vende produtos físicos.</h2>
+        <ul class="lx-segs">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5c0-1 .6-1.5 1.5-1.8L9 13l2-4 3 1.5-1 3 6 2c1.3.4 2 1.3 2 2.5V19H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><strong>Roupas e calçados</strong><span>Tênis, bolsas e peças em manequim</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M3 11h18v5H3zM5 16v2M19 16v2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><strong>Móveis e planejados</strong><span>Com medidas e “Cabe no meu espaço?”</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="15.5" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 10h3M6.5 13h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><strong>Eletrônicos</strong><span>Caixas de som, fones, câmeras</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6M10 4v3.5L7.5 11v8a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-8L14 7.5V4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><strong>Cosméticos</strong><span>Frascos, potes e embalagens</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 2.5 4.5 5.5 4.5 9 0 4-2 7-4.5 9-2.5-2-4.5-5-4.5-9 0-3.5 1.5-6.5 4.5-9zM12 21v-9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><strong>Decoração</strong><span>Vasos, luminárias, objetos</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.5c3 1 5 3.5 5.5 7M19 8.5c-3 1-5 3.5-5.5 7M12 3.5v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><strong>Artigos esportivos</strong><span>Garrafas, bolas, equipamentos</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 9v3l2 1.5M9.5 3.5h5M9.5 20.5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><strong>Acessórios</strong><span>Relógios, óculos, joias</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><strong>E muito mais</strong><span>Qualquer produto que caiba numa foto</span></li>
+        </ul>
+      </div>
+
+      <!-- 5. O que a loja recebe -->
+      <div class="lx-bloco" aria-labelledby="lx-recursos">
+        <p class="lx-rotulo">Plataforma</p>
+        <h2 id="lx-recursos" class="lx-h2">Tudo o que a sua loja precisa para vender em 3D.</h2>
+        <div class="lx-recursos">
+          <article><h3>Vitrine com endereço próprio</h3><p>menureal.com.br/sua-loja, com logo, cores, categorias, fotos e 3D. Abre no navegador, sem aplicativo.</p></article>
+          <article><h3>Visualizador 3D completo</h3><p>Girar, aproximar, vistas prontas, tela cheia e medidas. Funciona com o dedo e com o mouse.</p></article>
+          <article><h3>No espaço real</h3><p>No celular, o cliente coloca o produto no ambiente dele, no tamanho certo, pela câmera.</p></article>
+          <article><h3>Pedido no WhatsApp</h3><p>O cliente monta a lista e envia. A mensagem chega no WhatsApp da loja com produtos, cores e medidas.</p></article>
+          <article><h3>Painel simples</h3><p>Crie produtos em 3D, publique ou esconda, organize categorias e veja quantas pessoas visitaram.</p></article>
+          <article><h3>Divulgação pronta</h3><p>Link com prévia para o Instagram e o WhatsApp, etiquetas e cartaz com QR code para a loja física.</p></article>
         </div>
       </div>
 
-      <!-- 4. Demonstração real -->
+      <!-- 6. Pequenas e grandes -->
+      <div class="lx-bloco lx-escala" aria-labelledby="lx-tamanho">
+        <h2 id="lx-tamanho" class="sr-only">Para lojas pequenas e grandes</h2>
+        <article>
+          <p class="lx-rotulo">Loja pequena</p>
+          <h3>Comece hoje, sem equipe técnica.</h3>
+          <ul><li>Cadastro em 2 minutos</li><li>3D a partir das fotos que você já tira</li><li>Planos a partir de R$ 49 por mês</li></ul>
+        </article>
+        <article>
+          <p class="lx-rotulo">Empresa maior</p>
+          <h3>Escala com o seu catálogo.</h3>
+          <ul><li>Até 500 produtos por loja, com versões e cores</li><li>Envie os arquivos 3D da fábrica ou do projeto (.glb)</li><li>Fale com a equipe para várias lojas</li></ul>
+        </article>
+      </div>
+
+      <!-- 7. Demonstração real -->
       <div class="land-demo" id="land-demo">
-        <h2>Demonstração: um catálogo de verdade</h2>
-        <span>Toque num móvel e experimente “Ver na sua casa”, a troca de cor e o “Cabe no meu espaço?”. É exatamente o que o seu cliente vai usar.</span>
+        <p class="lx-rotulo">Demonstração</p>
+        <h2 class="lx-h2">Explore uma vitrine de verdade.</h2>
+        <span>Toque num produto: gire, aproxime, abra em tela cheia, troque a cor do tênis ou veja no seu espaço. É o que o seu cliente vai usar.</span>
       </div>
     </section>
 
@@ -113,6 +192,7 @@
         <span class="status" id="status-horario"><span class="status__ponto" aria-hidden="true"></span><span id="status-texto">—</span></span>
         <span class="hero__horario" id="horario-texto">—</span>
         <span class="hero__selo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span id="selo-texto">Cardápio em 3D</span></span>
+        <a class="hero__zap" id="hero-zap" hidden target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 1 3.3 6.5L4 19.5l1-3.2A7.9 7.9 0 0 1 4 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Falar com a loja</a>
       </div>
     </section>
 
@@ -155,40 +235,44 @@
       <p>A realidade aumentada depende do aparelho e do navegador: Android com Chrome e Google Play Services para RA, ou iPhone/iPad com Safari. Em computadores, a visualização 3D continua disponível.</p>
     </section>
     <section class="landing landing--fim" id="landing-fim" hidden aria-labelledby="lp-comecar">
-      <div class="lp-bloco">
-        <h2 id="lp-comecar">Como começar</h2>
-        <ol class="lp-passos">
-          <li><strong>Crie sua conta em 2 minutos</strong><span>Nome da loja, WhatsApp, e-mail e senha. Seu catálogo ganha um endereço próprio, como <em>menureal.com.br/sua-loja</em>.</span></li>
-          <li><strong>Coloque seus móveis em 3D</strong><span>Envie o arquivo 3D da fábrica ou do projeto, crie a partir de fotos, ou monte produtos simples (caixas, latas, colchões) com uma foto. Se preferir, a gente monta para você.</span></li>
-          <li><strong>Divulgue e receba orçamentos</strong><span>Mande o link no WhatsApp e no Instagram e imprima o cartaz com QR code para a loja. Os pedidos chegam no seu WhatsApp.</span></li>
+      <div class="lx-bloco">
+        <p class="lx-rotulo">Começar</p>
+        <h2 id="lp-comecar" class="lx-h2">Sua vitrine 3D pronta hoje.</h2>
+        <ol class="lx-passos lx-passos--linha">
+          <li><span class="lx-passos__n">1</span><h3>Crie sua conta</h3><p>Nome da loja, WhatsApp, e-mail e senha. Seu endereço fica como <em>menureal.com.br/sua-loja</em>.</p></li>
+          <li><span class="lx-passos__n">2</span><h3>Crie seus produtos 3D</h3><p>Pelo botão “Criar produto 3D”: envie a foto, confira o resultado e publique. Também dá para enviar arquivos 3D prontos.</p></li>
+          <li><span class="lx-passos__n">3</span><h3>Divulgue</h3><p>Mande o link no WhatsApp e no Instagram, ou imprima o QR code. Os pedidos chegam no seu WhatsApp.</p></li>
         </ol>
       </div>
 
-      <div class="lp-bloco" aria-labelledby="lp-precos">
-        <h2 id="lp-precos">Preços simples, sem fidelidade</h2>
-        <p class="lp-bloco__sub">Todos os planos começam com <strong>7 dias grátis</strong> (com até 2 criações de 3D por fotos). Você só paga se quiser continuar.</p>
+      <div class="lx-bloco" aria-labelledby="lp-precos">
+        <p class="lx-rotulo">Preços</p>
+        <h2 id="lp-precos" class="lx-h2">Simples, sem fidelidade.</h2>
+        <p class="lx-sub lx-sub--p">Todos os planos começam com <strong>7 dias grátis</strong> (com até 2 criações de 3D por fotos). Você só paga se quiser continuar.</p>
         <div class="lp-planos" id="lp-planos"></div>
         <p class="lp-nota" id="lp-pagar-nota" hidden>Pagamento seguro pela Kiwify, por Pix ou cartão. Depois de pagar, crie a conta da loja <strong>com o mesmo e-mail da compra</strong> e o plano é liberado na hora.</p>
         <p class="lp-nota">Precisa de ajuda para montar os primeiros produtos? <a href="#" id="lp-falar">Fale com a gente pelo WhatsApp</a>.</p>
       </div>
 
-      <div class="lp-bloco" aria-labelledby="lp-faq">
-        <h2 id="lp-faq">Perguntas frequentes</h2>
+      <div class="lx-bloco" aria-labelledby="lp-faq">
+        <p class="lx-rotulo">Dúvidas</p>
+        <h2 id="lp-faq" class="lx-h2">Perguntas frequentes</h2>
         <div class="lp-faq">
-          <details><summary>O cliente precisa baixar algum aplicativo?</summary><p>Não. Ele abre o link no navegador do celular. A câmera usa o recurso de realidade aumentada que já vem no Android e no iPhone.</p></details>
-          <details><summary>Funciona em todos os celulares?</summary><p>O 3D e o “Cabe no meu espaço?” funcionam em qualquer celular ou computador. A câmera em tamanho real funciona na maioria dos Android intermediários e topo de linha e nos iPhones. Em celulares mais simples, o cliente continua vendo o móvel em 3D com as medidas.</p></details>
-          <details><summary>Não tenho os móveis em 3D. E agora?</summary><p>Muitas fábricas e lojas de planejados já têm o 3D do projeto: dá para enviar o arquivo. Se não tiver, o MenuReal cria a partir de fotos, ou monta produtos de formato simples com uma foto. E podemos montar os primeiros para você.</p></details>
-          <details><summary>Como o cliente faz o pedido?</summary><p>Ele monta a lista de orçamento no catálogo e envia. A mensagem chega no WhatsApp da loja com os produtos, as cores, as medidas e os dados de entrega. O pagamento e a venda continuam com a sua loja.</p></details>
-          <details><summary>Tem contrato ou multa para cancelar?</summary><p>Não. O plano é mensal ou anual, sem multa. Se parar de pagar, o catálogo sai do ar, mas seus produtos ficam salvos caso queira voltar.</p></details>
+          <details><summary>Como a foto vira 3D?</summary><p>O MenuReal envia as fotos para um serviço especializado em reconstrução 3D por inteligência artificial. Em poucos minutos o modelo volta, você confere numa prévia e decide se publica. Cada criação conta no limite do seu plano.</p></details>
+          <details><summary>Uma foto ou várias fotos?</summary><p>Com uma foto é mais rápido, mas a IA precisa estimar as partes que não aparecem, como as costas e a parte de baixo. Com 2 a 4 fotos de ângulos diferentes (frente, lado, trás), o 3D fica mais fiel ao produto.</p></details>
+          <details><summary>Funciona com qualquer produto?</summary><p>Funciona melhor com objetos sólidos e inteiros: calçados, móveis, eletrônicos, embalagens, decoração. Roupas ficam melhores fotografadas em manequim. Peças transparentes, muito brilhantes ou muito finas podem perder detalhes.</p></details>
+          <details><summary>O cliente precisa baixar algum aplicativo?</summary><p>Não. Ele abre o link no navegador do celular ou do computador. Ver no espaço real usa o recurso de realidade aumentada que já vem no Android e no iPhone.</p></details>
+          <details><summary>Como o cliente faz o pedido?</summary><p>Ele monta a lista no catálogo e envia. A mensagem chega no WhatsApp da loja com os produtos, as cores e as medidas. O pagamento e a venda continuam com a sua loja.</p></details>
+          <details><summary>Tem contrato ou multa para cancelar?</summary><p>Não. O plano é mensal ou anual, sem multa. Se parar de pagar, a vitrine sai do ar, mas seus produtos ficam salvos caso queira voltar.</p></details>
         </div>
       </div>
 
-      <div class="lp-final">
-        <h2>Coloque sua loja na casa do cliente</h2>
-        <p>7 dias grátis, sem cartão. Seu catálogo fica pronto hoje.</p>
-        <div class="lp-final__acoes">
-          <button class="btn btn--sol" type="button" id="land-criar-2">Testar grátis por 7 dias</button>
-          <button class="btn btn--vidro" type="button" data-pedir-demo>Quero uma demonstração</button>
+      <div class="lx-final">
+        <h2>Seus produtos, em uma nova dimensão.</h2>
+        <p>7 dias grátis, sem cartão. Sua vitrine fica pronta hoje.</p>
+        <div class="lx-acoes">
+          <button class="btn btn--claro btn--g" type="button" id="land-criar-2">Começar agora</button>
+          <button class="btn btn--vidro btn--g" type="button" data-pedir-demo>Falar com a equipe</button>
         </div>
       </div>
     </section>
@@ -200,7 +284,7 @@
   </a>
 
   <footer class="rodape" id="rodape">
-    <p>Feito com <strong>MenuReal</strong> · <a href="/termos">Termos e privacidade</a> · 3D com <a href="https://modelviewer.dev/" target="_blank" rel="noopener">model-viewer</a> · Móveis da demonstração: Wayfair, <a href="assets/moveis/CREDITOS.txt" target="_blank" rel="noopener">CC BY 4.0</a></p>
+    <p>Feito com <strong>MenuReal</strong> · <a href="/termos">Termos e privacidade</a> · 3D com <a href="https://modelviewer.dev/" target="_blank" rel="noopener">model-viewer</a> · Modelos da demonstração: Shopify, Wayfair e Microsoft (<a href="assets/demo/CREDITOS.txt" target="_blank" rel="noopener">créditos</a>)</p>
   </footer>
 
   <!-- ================= Visualizador 3D / AR ================= -->
@@ -239,7 +323,7 @@
           <button type="button" data-b3="vistas" aria-label="Vistas: frente, lado, trás e cima" data-dica="Vistas" aria-expanded="false" aria-controls="vistas-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></button>
           <button type="button" data-b3="menos" aria-label="Afastar" data-dica="Afastar" class="b3-zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8.4 11h5.2"/></svg></button>
           <button type="button" data-b3="mais" aria-label="Aproximar" data-dica="Aproximar" class="b3-zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8.4 11h5.2M11 8.4v5.2"/></svg></button>
-          <button type="button" data-b3="centro" aria-label="Centralizar o móvel" data-dica="Centralizar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg></button>
+          <button type="button" data-b3="centro" aria-label="Centralizar o produto" data-dica="Centralizar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg></button>
           <i class="barra3d__sep" aria-hidden="true"></i>
           <button type="button" data-b3="dimensoes" aria-label="Ver dimensões" data-dica="Ver dimensões" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg></button>
           <button type="button" data-b3="luz" aria-label="Trocar a iluminação" data-dica="Iluminação"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg></button>
@@ -253,10 +337,10 @@
           <button type="button" data-b3="abrir" aria-label="Abrir portas e gavetas" data-dica="Abrir portas e gavetas" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5h11v17H4z"/><path d="M15 5.5l5 2v11l-5 2"/><path d="M12 11v2.5"/></svg></button>
           <button type="button" data-b3="animacoes" aria-label="Animações do modelo" data-dica="Animações" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg></button>
           <button type="button" data-b3="vistas" aria-label="Vistas: frente, lado, trás e cima" data-dica="Vistas" aria-expanded="false" aria-controls="vistas-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></button>
-          <button type="button" data-b3="centro" aria-label="Centralizar o móvel" data-dica="Centralizar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg></button>
+          <button type="button" data-b3="centro" aria-label="Centralizar o produto" data-dica="Centralizar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg></button>
           <button type="button" data-b3="cheia" aria-label="Tela cheia" data-dica="Tela cheia" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         </div>
-        <div class="pop3d vistas-pop" id="vistas-pop" role="group" aria-label="Ver o móvel de" hidden>
+        <div class="pop3d vistas-pop" id="vistas-pop" role="group" aria-label="Ver o produto de" hidden>
           <button type="button" data-vista="frente">Frente</button>
           <button type="button" data-vista="lado">Lado</button>
           <button type="button" data-vista="tras">Trás</button>
@@ -274,7 +358,7 @@
         <div class="dim-card" id="dim-card" hidden></div>
         <p class="barra3d__dica" id="barra-dica" aria-live="polite"></p>
       </div>
-      <div class="galeria-tira" id="viewer-galeria" hidden role="tablist" aria-label="Fotos e 3D do móvel"></div>
+      <div class="galeria-tira" id="viewer-galeria" hidden role="tablist" aria-label="Fotos e 3D do produto"></div>
 
       <div class="viewer__painel">
         <div class="tamanhos" id="viewer-tamanhos" role="group" aria-label="Tamanho" hidden></div>
@@ -312,7 +396,7 @@
 
         <div id="painel-ar" role="tabpanel" aria-labelledby="aba-ar" hidden>
           <ol class="passos">
-            <li>Aponte a câmera para o chão onde o móvel ficaria, com o lugar bem iluminado.</li>
+            <li>Aponte a câmera para o chão onde o produto ficaria, com o lugar bem iluminado.</li>
             <li>Mova o celular devagar até o aparelho reconhecer a superfície.</li>
             <li id="passo-posicionar">Toque para posicionar. O produto aparece em escala fixa, no tamanho das medidas cadastradas.</li>
             <li>Para sair, use o botão de fechar da câmera ou o “voltar” do celular.</li>
@@ -439,7 +523,7 @@
   <dialog class="folha folha--admin" id="dlg-cores" aria-labelledby="cores-titulo">
     <div class="painel">
       <div class="painel__topo">
-        <h2 id="cores-titulo">Cores do móvel</h2>
+        <h2 id="cores-titulo">Cores do produto</h2>
         <button class="fechar" type="button" data-fechar aria-label="Fechar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         </button>
@@ -502,6 +586,24 @@
       </div>
       <div class="painel__corpo" id="contato-corpo"></div>
       <div class="painel__rodape" id="contato-rodape"></div>
+    </div>
+  </dialog>
+
+  <!-- ================= Criar produto 3D (assistente) ================= -->
+  <dialog class="folha folha--admin folha--criar" id="dlg-criar" aria-labelledby="criar-titulo">
+    <div class="painel">
+      <div class="painel__topo">
+        <div class="criar__cab">
+          <p class="criar__passo" id="criar-passo">Passo 1 de 3</p>
+          <h2 id="criar-titulo">Criar produto 3D</h2>
+        </div>
+        <button class="fechar" type="button" data-fechar aria-label="Fechar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="criar__trilho" aria-hidden="true"><i id="criar-trilho"></i></div>
+      <div class="painel__corpo" id="criar-corpo"></div>
+      <div class="painel__rodape" id="criar-rodape"></div>
     </div>
   </dialog>
 

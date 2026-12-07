@@ -1,19 +1,19 @@
-# MenuReal — catálogo de móveis em 3D, na casa do cliente
+# MenuReal 3D — seus produtos, em uma nova dimensão
 
-**Foco: lojas de móveis, móveis planejados e decoração.** A dúvida de quem compra
-móvel é "cabe? fica bom no meu espaço?". No catálogo da loja, o cliente gira o
-móvel em 3D, troca a cor do tecido (quando o arquivo traz as cores) e abre a câmera
-para posicioná-lo **no chão da casa dele, no tamanho real**, com as medidas na tela.
-Depois manda a lista para o WhatsApp da loja como **pedido de orçamento** (com as
-medidas de cada item).
+**Plataforma para qualquer loja de produtos físicos** (roupas e calçados, móveis, eletrônicos,
+decoração, acessórios, cosméticos, artigos esportivos…). O lojista tira uma foto, a plataforma
+transforma em 3D com um provedor de IA especializado, ele confere e publica na sua vitrine
+(`menureal.com.br/nome-da-loja`). O cliente gira, aproxima, abre em tela cheia, troca a cor
+(quando o 3D traz as cores), vê no espaço real pela câmera e pede pelo WhatsApp da loja.
 
-O 3D é o do **produto de verdade**: a loja envia o arquivo 3D que a fábrica fornece
-(.glb) ou cria a partir de fotos (Meshy). Cada loja tem conta e endereço próprios,
-7 dias grátis, painel com abas, números de visitas e orçamentos.
+Também dá para enviar o arquivo 3D pronto (.glb, da fábrica ou do projeto). As funções de medida
+(“Cabe no meu espaço?”, busca por medida, planejados, Raio-X) continuam disponíveis para qualquer loja.
 
-Página inicial: apresentação para lojistas + demonstração **Casa & Sala Móveis** com
-móveis reais da Wayfair (Khronos glTF Sample Assets, CC BY 4.0 / CC0 — créditos em
-`public/assets/moveis/CREDITOS.txt`). Preços da demonstração são fictícios.
+**Arquitetura, planos, limites e o que falta configurar: veja [ARQUITETURA.md](ARQUITETURA.md).**
+
+Página inicial: apresentação para lojistas + **Vitrine Demonstração** com produtos reais de vários
+segmentos (Shopify, Wayfair e Microsoft via Khronos glTF Sample Assets — créditos em
+`public/assets/demo/CREDITOS.txt`). Preços da demonstração são fictícios.
 
 > Histórico: o projeto passou por cardápio de comida e por um montador de açaí/sorvete
 > com animações. Isso foi **retirado** em out/2026 (mudança de foco para móveis) e

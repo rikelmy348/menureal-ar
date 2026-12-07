@@ -5,14 +5,14 @@
    POST /api/contas   { acao: 'checkouts', fundador, loja, anual }   links de pagamento da Kiwify
    POST /api/contas   { acao: 'excluir', slug, confirmacao }   apaga a loja de vez (confirmacao = slug) */
 import { json, ehMestre, slugValido, hashSenha } from '../lib/comum.mjs';
-import { listarLojas, contaPorEmail, salvarConta, mudarPlano, lerConfig, gravarConfig, lerCheckouts, listarPagamentos, CHECKOUT_OK, excluirLoja } from '../lib/banco.mjs';
+import { listarLojas, contaPorEmail, salvarConta, mudarPlano, lerConfig, gravarConfig, lerCheckouts, listarPagamentos, CHECKOUT_OK, excluirLoja, resumoGeracoes, RAMOS } from '../lib/banco.mjs';
 
 export default async function contas(req, env) {
   if (!env.MENUREAL_CODIGO) return json({ erro: 'Servidor não configurado: defina MENUREAL_CODIGO nas variáveis da Cloudflare.' }, 500);
   if (!ehMestre(req, env)) return json({ erro: 'Código de acesso incorreto.' }, 401);
   if (req.method === 'GET') {
     return json({ contas: await listarLojas(env), suporte: (await lerConfig(env, 'suporte')) || '',
-      checkouts: await lerCheckouts(env), pagamentos: await listarPagamentos(env), kiwifyConfigurado: Boolean((env.KIWIFY_TOKEN || '').trim()) });
+      checkouts: await lerCheckouts(env), pagamentos: await listarPagamentos(env), geracoes: await resumoGeracoes(env), kiwifyConfigurado: Boolean((env.KIWIFY_TOKEN || '').trim()) });
   }
   if (req.method !== 'POST') return json({ erro: 'Use GET ou POST.' }, 405);
 
@@ -51,7 +51,7 @@ export default async function contas(req, env) {
   const nome = String(d.nome || '').trim().slice(0, 60);
   const email = String(d.email || '').trim().toLowerCase().slice(0, 120);
   const senha = String(d.senha || '');
-  const ramo = ['moveis', 'planejados', 'decoracao', 'outros'].includes(d.ramo) ? d.ramo : 'moveis';
+  const ramo = RAMOS[d.ramo] ? d.ramo : 'outros';
   if (!slugValido(slug)) return json({ erro: 'Endereço inválido: use de 3 a 40 letras minúsculas, números e hífens (ex.: sabor-da-vila).' }, 400);
   if (!nome) return json({ erro: 'Informe o nome da loja.' }, 400);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ erro: 'E-mail inválido.' }, 400);

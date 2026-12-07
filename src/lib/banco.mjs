@@ -8,7 +8,7 @@ import { normalizarMovel } from '../../public/movel.mjs';
 import { erroComStatus } from './comum.mjs';
 
 export const DEMO = '_demo'; // linha da demonstração exibida na página inicial
-const VERSAO_ESQUEMA = 10; // 10: pagamentos da Kiwify · 9: pedidos de demonstração · 8: tipo do plano e uso do 3D por fotos · 7: eventos (números da loja) · 2: lojas.visual · 3: produtos.adicionais · 4: produtos.opcoes · 5: lojas.pedido · 6: plano, teste, código de recuperação, limites
+const VERSAO_ESQUEMA = 11; // 11: gerações 3D (histórico por loja) · 10: pagamentos da Kiwify · 9: pedidos de demonstração · 8: tipo do plano e uso do 3D por fotos · 7: eventos (números da loja) · 2: lojas.visual · 3: produtos.adicionais · 4: produtos.opcoes · 5: lojas.pedido · 6: plano, teste, código de recuperação, limites
 
 const ESQUEMA = [
   `CREATE TABLE IF NOT EXISTS lojas (
@@ -101,6 +101,21 @@ const ESQUEMA = [
      tipo      TEXT NOT NULL,
      criado_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
    )`,
+  `CREATE TABLE IF NOT EXISTS geracoes (
+     id            TEXT PRIMARY KEY,                       -- provedor:metodo:id_no_provedor
+     loja          TEXT NOT NULL,
+     produto       TEXT NOT NULL DEFAULT '',               -- id do produto no catálogo
+     nome          TEXT NOT NULL DEFAULT '',
+     metodo        TEXT NOT NULL DEFAULT '',               -- foto_unica | varias_fotos
+     provedor      TEXT NOT NULL DEFAULT '',
+     fotos         INTEGER NOT NULL DEFAULT 0,
+     status        TEXT NOT NULL DEFAULT 'PENDING',        -- PENDING | IN_PROGRESS | SUCCEEDED | FAILED
+     url           TEXT NOT NULL DEFAULT '',               -- GLB guardado no armazenamento de arquivos (KV)
+     erro          TEXT NOT NULL DEFAULT '',
+     criada_em     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+     atualizada_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+   )`,
+  'CREATE INDEX IF NOT EXISTS geracoes_por_loja ON geracoes (loja, criada_em)',
   `CREATE TABLE IF NOT EXISTS configuracao (
      chave TEXT PRIMARY KEY,
      valor TEXT NOT NULL
@@ -259,6 +274,7 @@ export async function lerCardapio(env, slug) {
       modelo: p.modelo, ilustrativo: Boolean(p.ilustrativo), ingredientes: p.ingredientes,
       alergenos: lerJson(p.alergenos, []), tamanhos: lerJson(p.tamanhos, []), adicionais: lerJson(p.adicionais, []),
       esgotado: Boolean(lerJson(p.opcoes, {}).esgotado),
+      oculto: Boolean(lerJson(p.opcoes, {}).oculto),
       foto: String(lerJson(p.opcoes, {}).foto || ''),
       versao: String(lerJson(p.opcoes, {}).versao || ''),
       pontos: limparPontos(lerJson(p.opcoes, {}).pontos),
@@ -321,14 +337,18 @@ export async function salvarCardapio(env, slug, dados, opcoes = {}) {
 
   if (opcoes.criarSeFaltar) {
     await env.DB.prepare('INSERT INTO lojas (slug, nome) VALUES (?, ?) ON CONFLICT (slug) DO NOTHING').bind(s, texto(p.nome, 60) || 'Loja').run();
-  } else if (!(await env.DB.prepare('SELECT 1 AS ok FROM lojas WHERE slug = ?').bind(s).first())) {
-    throw erroComStatus('Estabelecimento não encontrado.', 404);
+  }
+  const lojaAtual = await env.DB.prepare('SELECT plano, plano_tipo, teste_ate FROM lojas WHERE slug = ?').bind(s).first();
+  if (!lojaAtual) throw erroComStatus('Estabelecimento não encontrado.', 404);
+  const maxProdutos = s === DEMO ? 500 : limiteProdutos(situacaoLoja(lojaAtual), lojaAtual.plano_tipo);
+  if ((dados.produtos || []).length > maxProdutos) {
+    throw erroComStatus('Seu plano permite até ' + maxProdutos + ' produtos. Remova alguns ou fale com a gente para aumentar o limite.', 403);
   }
 
   const comandos = [
     env.DB.prepare(`UPDATE lojas SET nome = ?, slogan = ?, abre = ?, fecha = ?, dias = ?, whatsapp = ?, tipo = ?, categorias = ?, visual = ?, pedido = ?, atualizada_em = ?
                     WHERE slug = ?`).bind(
-      texto(p.nome, 60) || 'Loja', texto(p.slogan, 90), /^\d{2}:\d{2}$/.test(p.abre) ? p.abre : '08:00',
+      texto(p.nome, 60) || 'Loja', texto(p.slogan, 160), /^\d{2}:\d{2}$/.test(p.abre) ? p.abre : '08:00',
       /^\d{2}:\d{2}$/.test(p.fecha) ? p.fecha : '18:00', JSON.stringify(dias), String(p.whatsapp || '').replace(/\D/g, '').slice(0, 15),
       tipo, JSON.stringify(categorias), JSON.stringify(limparVisual(p.visual, slug)), JSON.stringify(limparPedido(p.pedido)), atual, s),
     env.DB.prepare('DELETE FROM produtos WHERE loja = ?').bind(s)
@@ -337,7 +357,7 @@ export async function salvarCardapio(env, slug, dados, opcoes = {}) {
       modelo, ilustrativo, ingredientes, alergenos, tamanhos, adicionais, opcoes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   const vistos = new Set();
   let pos = 0;
-  for (const x of (dados.produtos || []).slice(0, 500)) {
+  for (const x of (dados.produtos || []).slice(0, maxProdutos)) {
     if (!x || !x.nome) continue;
     let id = texto(x.id || 'p' + pos, 80);
     while (vistos.has(id)) id += '-2';
@@ -350,7 +370,7 @@ export async function salvarCardapio(env, slug, dados, opcoes = {}) {
       Math.min(99999999, Math.max(0, Math.round((Number(x.preco) || 0) * 100) / 100)), texto(x.descricao, 240),
       dimOk(x.dim, 'largura'), dimOk(x.dim, 'profundidade'), dimOk(x.dim, 'altura'), texto(x.modelo, 300), x.ilustrativo === false ? 0 : 1,
       texto(x.ingredientes, 600), JSON.stringify((Array.isArray(x.alergenos) ? x.alergenos : []).map((a) => texto(a, 40)).slice(0, 20)),
-      JSON.stringify(tamanhos), JSON.stringify(limparAdicionais(x.adicionais)), JSON.stringify({ esgotado: x.esgotado === true, foto: fotoProduto(x.foto, s), versao: texto(x.versao, 30), pontos: limparPontos(x.pontos), pontosDe: texto(x.pontosDe, 300), precoDe: reais(x.precoDe, 1000000), galeria: limparGaleria(x.galeria, s), acabamentos: texto(x.acabamentos, 400), planejado: x.planejado && typeof x.planejado === 'object' ? normalizarFicha(x.planejado) : null, planejadoDe: texto(x.planejadoDe, 300), movel: x.movel && typeof x.movel === 'object' ? normalizarMovel(x.movel) : null, movelDe: texto(x.movelDe, 300), pecas: limparPecas(x.pecas), pecasDe: texto(x.pecasDe, 300) })));
+      JSON.stringify(tamanhos), JSON.stringify(limparAdicionais(x.adicionais)), JSON.stringify({ esgotado: x.esgotado === true, oculto: x.oculto === true, foto: fotoProduto(x.foto, s), versao: texto(x.versao, 30), pontos: limparPontos(x.pontos), pontosDe: texto(x.pontosDe, 300), precoDe: reais(x.precoDe, 1000000), galeria: limparGaleria(x.galeria, s), acabamentos: texto(x.acabamentos, 400), planejado: x.planejado && typeof x.planejado === 'object' ? normalizarFicha(x.planejado) : null, planejadoDe: texto(x.planejadoDe, 300), movel: x.movel && typeof x.movel === 'object' ? normalizarMovel(x.movel) : null, movelDe: texto(x.movelDe, 300), pecas: limparPecas(x.pecas), pecasDe: texto(x.pecasDe, 300) })));
   }
   await env.DB.batch(comandos); // transação: tudo ou nada
   return atual;
@@ -376,10 +396,17 @@ export async function listarLojas(env) {
 // Planos e limite de 3D por fotos (cada criação gasta créditos pagos da Meshy)
 // ---------------------------------------------------------------------------
 export const TIPOS_PLANO = {
-  fundador: { nome: 'Fundador', preco: 'R$ 49/mês', limite3d: 10 },
-  loja: { nome: 'Loja', preco: 'R$ 99/mês', limite3d: 10 },
-  anual: { nome: 'Loja anual', preco: 'R$ 990/ano', limite3d: 10 }
+  fundador: { nome: 'Fundador', preco: 'R$ 49/mês', limite3d: 10, limiteProdutos: 500 },
+  loja: { nome: 'Loja', preco: 'R$ 99/mês', limite3d: 10, limiteProdutos: 500 },
+  anual: { nome: 'Loja anual', preco: 'R$ 990/ano', limite3d: 10, limiteProdutos: 500 }
 };
+export const LIMITE_PRODUTOS_TESTE = 500;
+/** Quantos produtos a loja pode ter no catálogo (cada plano pode ter o seu limite). */
+export function limiteProdutos(situacao, tipo) {
+  if (situacao === 'teste' || situacao === 'vencido' || situacao === 'bloqueado') return LIMITE_PRODUTOS_TESTE;
+  const t = TIPOS_PLANO[tipo];
+  return t ? t.limiteProdutos : TIPOS_PLANO.loja.limiteProdutos;
+}
 export const LIMITE_3D_TESTE = 2; // no teste grátis: total, não por mês
 /** Quantos 3D por fotos a loja pode criar. porMes=false: conta o total (teste grátis). */
 export function limite3d(situacao, tipo) {
@@ -400,8 +427,10 @@ export async function uso3d(env, slug) {
     ? await env.DB.prepare('SELECT coalesce(sum(n), 0) AS n FROM uso_3d WHERE loja = ? AND mes = ?').bind(slug, mesBrasil()).first()
     : await env.DB.prepare('SELECT coalesce(sum(n), 0) AS n FROM uso_3d WHERE loja = ?').bind(slug).first();
   const t = TIPOS_PLANO[l.plano_tipo];
+  const np = await env.DB.prepare('SELECT count(*) AS n FROM produtos WHERE loja = ?').bind(slug).first();
   return { situacao, tipo: l.plano_tipo || '', nomePlano: situacao === 'teste' ? 'Teste grátis' : t ? t.nome : 'Loja',
-    limite: lim.limite, porMes: lim.porMes, usados: Number(r && r.n) || 0 };
+    limite: lim.limite, porMes: lim.porMes, usados: Number(r && r.n) || 0,
+    produtos: Number(np && np.n) || 0, limiteProdutos: limiteProdutos(situacao, l.plano_tipo) };
 }
 export async function contar3d(env, slug) {
   await env.DB.prepare('INSERT INTO uso_3d (loja, mes, n) VALUES (?, ?, 1) ON CONFLICT (loja, mes) DO UPDATE SET n = n + 1').bind(slug, mesBrasil()).run();
@@ -479,7 +508,12 @@ export const RAMOS = {
   moveis: { slogan: 'Veja na sua casa antes de comprar', categorias: ['Sofás', 'Poltronas', 'Mesas', 'Cadeiras', 'Camas', 'Estantes'] },
   planejados: { slogan: 'Veja o móvel no seu espaço, no tamanho real', categorias: ['Cozinhas', 'Dormitórios', 'Salas', 'Banheiros', 'Escritório'] },
   decoracao: { slogan: 'Veja na sua casa antes de comprar', categorias: ['Luminárias', 'Tapetes', 'Vasos', 'Quadros', 'Espelhos'] },
-  outros: { slogan: 'Veja em tamanho real antes de comprar', categorias: ['Destaques', 'Novidades', 'Promoções'] }
+  moda: { slogan: 'Gire, aproxime e veja cada detalhe', categorias: ['Calçados', 'Bolsas', 'Roupas', 'Acessórios'] },
+  eletronicos: { slogan: 'Veja cada detalhe antes de comprar', categorias: ['Áudio', 'Celulares e acessórios', 'Informática', 'Casa conectada'] },
+  cosmeticos: { slogan: 'Veja cada detalhe antes de comprar', categorias: ['Maquiagem', 'Cuidados com a pele', 'Perfumes', 'Cabelos'] },
+  esportes: { slogan: 'Veja cada detalhe antes de comprar', categorias: ['Calçados', 'Equipamentos', 'Acessórios', 'Garrafas e squeezes'] },
+  acessorios: { slogan: 'Gire, aproxime e veja cada detalhe', categorias: ['Relógios', 'Óculos', 'Joias', 'Bolsas'] },
+  outros: { slogan: 'Veja em 3D antes de comprar', categorias: ['Destaques', 'Novidades', 'Promoções'] }
 };
 /** Cria a loja ou atualiza nome, e-mail e senha de uma existente. */
 export async function salvarConta(env, { slug, nome, email, senhaHash, ramo = 'moveis', teste = 0, whatsapp = '', codigoHash = '' }) {
@@ -512,6 +546,30 @@ export async function salvarTarefa(env, id, slug, resultado) {
   await env.DB.prepare('INSERT INTO tarefas_3d (id, loja, resultado) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET resultado = excluded.resultado')
     .bind(id, slug || '', JSON.stringify(resultado)).run();
 }
+// ---------------------------------------------------------------------------
+// Gerações 3D: cada pedido ao provedor fica registrado (histórico, auditoria e custo)
+// ---------------------------------------------------------------------------
+export async function registrarGeracao(env, g) {
+  await env.DB.prepare(`INSERT INTO geracoes (id, loja, produto, nome, metodo, provedor, fotos) VALUES (?,?,?,?,?,?,?)
+      ON CONFLICT (id) DO NOTHING`).bind(g.id, g.loja || '', texto(g.produto, 80), texto(g.nome, 80), g.metodo, g.provedor, g.fotos || 0).run();
+}
+export async function atualizarGeracao(env, id, campos) {
+  await env.DB.prepare('UPDATE geracoes SET status = ?, url = coalesce(?, url), erro = ?, atualizada_em = ? WHERE id = ?')
+    .bind(campos.status, campos.url || null, texto(campos.erro, 300), agora(), id).run();
+}
+export async function listarGeracoes(env, slug, limite = 40) {
+  const { results } = await env.DB.prepare(`SELECT id, produto, nome, metodo, provedor, fotos, status, url, erro, criada_em AS criadaEm, atualizada_em AS atualizadaEm
+      FROM geracoes WHERE loja = ? ORDER BY criada_em DESC LIMIT ?`).bind(slug, limite).all();
+  return results;
+}
+/** Total de gerações por mês e por provedor (painel do dono: controle de custo). */
+export async function resumoGeracoes(env) {
+  const { results } = await env.DB.prepare(`SELECT substr(criada_em, 1, 7) AS mes, provedor, metodo, count(*) AS n,
+      sum(CASE WHEN status = 'SUCCEEDED' THEN 1 ELSE 0 END) AS prontas, sum(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END) AS falhas
+      FROM geracoes GROUP BY mes, provedor, metodo ORDER BY mes DESC LIMIT 24`).all();
+  return results;
+}
+
 export async function lerConfig(env, chave) {
   const r = await env.DB.prepare('SELECT valor FROM configuracao WHERE chave = ?').bind(chave).first();
   return r ? lerJson(r.valor, null) : null;
@@ -624,6 +682,7 @@ export async function excluirLoja(env, slug) {
     env.DB.prepare('DELETE FROM tarefas_3d WHERE loja = ?').bind(slug),
     env.DB.prepare('DELETE FROM eventos WHERE loja = ?').bind(slug),
     env.DB.prepare('DELETE FROM uso_3d WHERE loja = ?').bind(slug),
+    env.DB.prepare('DELETE FROM geracoes WHERE loja = ?').bind(slug),
     env.DB.prepare('DELETE FROM lojas WHERE slug = ?').bind(slug)
   ]);
   await gravarConfig(env, 'excluida:' + slug, Date.now());

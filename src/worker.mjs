@@ -48,8 +48,8 @@ const ROTAS = {
 // da loja já no HTML, porque esses apps não executam JavaScript.
 // ---------------------------------------------------------------------------
 const PAGINAS_FIXAS = {
-  '': { titulo: 'MenuReal — seus móveis em 3D, na casa do cliente', desc: 'O cliente vê o sofá, a mesa ou a estante no tamanho real, na sala dele, pela câmera do celular. E pede o orçamento no WhatsApp. 7 dias grátis.' },
-  criar: { titulo: 'Crie o catálogo 3D da sua loja de móveis — MenuReal', desc: 'Cadastro em 2 minutos, 7 dias grátis. Seus móveis em 3D e no tamanho real, na casa do cliente.' }
+  '': { titulo: 'MenuReal — seus produtos, em uma nova dimensão', desc: 'Transforme fotografias em experiências 3D interativas. O cliente gira, aproxima e vê o produto no espaço real, sem aplicativo. 7 dias grátis.' },
+  criar: { titulo: 'Crie a vitrine 3D da sua loja — MenuReal', desc: 'Cadastro em 2 minutos, 7 dias grátis. Tire uma foto, transforme em 3D e publique na sua vitrine.' }
 };
 function escAttr(s) { return String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
@@ -65,7 +65,7 @@ async function paginaComPrevia(req, env, caminho) {
     if (!loja) return base;
     const v = loja.visual;
     info = { titulo: loja.nome + (loja.tipo === 'produtos' ? ' — catálogo' : ' — cardápio'),
-      desc: loja.slogan || (loja.tipo === 'produtos' ? 'Veja os móveis em 3D, no tamanho real, na sua casa. Peça o orçamento pelo WhatsApp.' : 'Veja o cardápio em 3D e peça pelo WhatsApp.') };
+      desc: loja.slogan || (loja.tipo === 'produtos' ? 'Veja os produtos em 3D: gire, aproxime e veja no seu espaço. Peça pelo WhatsApp.' : 'Veja o cardápio em 3D e peça pelo WhatsApp.') };
     if (v.og || v.capa || v.logo) imagem = url.origin + '/' + (v.og || v.capa || v.logo);
     // link de um móvel (?p=id): a prévia mostra o móvel, não só a loja
     const idp = url.searchParams.get('p');
