@@ -2724,7 +2724,8 @@
           '<section class="secao-admin"><h4 class="sub-admin">Sem 3D (' + sem.length + ')</h4>' +
             (sem.length ? '<ul class="sem3d">' + sem.map(function (o) {
               return '<li><div><strong>' + esc(o.x.nome) + '</strong><small>' + esc(o.x.categoria) + (o.x.oculto ? ' · rascunho' : '') + '</small></div>' +
-                '<button class="btn btn--contorno btn--p" type="button" data-gerar-i="' + o.i + '">' + ICONES.camera + 'Criar 3D com fotos</button></li>';
+                '<span class="linha-acoes"><button class="btn btn--contorno btn--p" type="button" data-gerar-i="' + o.i + '">' + ICONES.camera + 'Criar 3D com fotos</button>' +
+                (!ehAlimento(rascunho) ? '<button class="btn btn--sec btn--p" type="button" data-montar-i="' + o.i + '">Montar pela foto (IA)</button>' : '') + '</span></li>';
             }).join('') + '</ul>' : '<p class="mini">Todos os produtos já têm 3D.</p>') +
           '</section>' +
           '<p class="mini">Também dá para enviar o arquivo 3D pronto (.glb) dentro de cada produto, na aba Produtos.</p>';
@@ -4790,6 +4791,8 @@
     if (e.target.closest('#login-entrar')) { entrar(); return; }
     if (e.target.closest('#login-criar')) { fecharDialogo($('#dlg-admin')); abrirCadastro(); return; }
     if (e.target.closest('[data-criar-3d]')) { abrirCriar(); return; }
+    var bmo = e.target.closest('[data-montar-i]');
+    if (bmo) { coletarAdmin(); var xmo = rascunho.produtos[Number(bmo.getAttribute('data-montar-i'))]; if (xmo) abrirMovelIA(xmo); return; }
     var bgi = e.target.closest('[data-gerar-i]');
     if (bgi) { coletarAdmin(); abrirGerador3D(Number(bgi.getAttribute('data-gerar-i'))); return; }
     var bac = e.target.closest('[data-acompanhar]');
@@ -5506,11 +5509,14 @@
         '<div class="metodos" role="radiogroup" aria-label="Método de criação">' +
           htmlMetodo('foto_unica', 'Foto única', 'Mais rápido', 'Envie 1 foto. A IA monta o 3D e <strong>estima as partes que não aparecem</strong> na foto, como as costas e a parte de baixo.', ['1 foto', 'Resultado aproximado']) +
           htmlMetodo('varias_fotos', 'Várias fotos', 'Mais fiel', 'Envie de 2 a 4 fotos do mesmo produto, de ângulos diferentes. A IA tem mais informação e o 3D fica <strong>mais parecido com o produto real</strong>.', ['2 a 4 fotos', 'Maior fidelidade']) +
+          (!ehAlimento(rascunho) ? htmlMetodo('montar', 'Montar pela foto (IA)', 'Armários e estantes', 'Para <strong>armário, guarda-roupa, cômoda, rack, estante, sapateira e balcão</strong>. Envie a foto do anúncio: a IA lê as medidas, portas, gavetas e cores, e o site monta o 3D com Raio-X.', ['Foto do anúncio', 'Medidas exatas', 'Não gasta criação do plano']) : '') +
         '</div>' +
         htmlUsoCriar() +
         (semProv ? '<div class="ar-indisp" role="alert"><strong>A criação por fotos ainda não está ligada</strong>O servidor do MenuReal ainda não tem um provedor de 3D configurado. Fale com o suporte. Enquanto isso, você pode cadastrar o produto com um arquivo 3D (.glb).</div>' : '') +
         '<p class="criar__alt">Já tem o arquivo 3D do produto? <button type="button" class="link-botao" data-cr-arquivo>Cadastrar com arquivo .glb</button></p>' + erro;
-      rod.innerHTML = '<button class="btn btn--primario btn--bloco" type="button" data-cr-ir="fotos"' + (semProv || crRestam() === 0 ? ' disabled' : '') + '>' + (crRestam() === 0 ? 'Limite do plano atingido' : 'Continuar') + '</button>';
+      rod.innerHTML = cr.metodo === 'montar'
+        ? '<button class="btn btn--primario btn--bloco" type="button" data-cr-montar>Continuar</button>'
+        : '<button class="btn btn--primario btn--bloco" type="button" data-cr-ir="fotos"' + (semProv || crRestam() === 0 ? ' disabled' : '') + '>' + (crRestam() === 0 ? 'Limite do plano atingido' : 'Continuar') + '</button>';
       return;
     }
 
@@ -5723,7 +5729,7 @@
   }
 
   $('#dlg-criar').addEventListener('change', function (e) {
-    if (e.target.name === 'cr-metodo') { cr.metodo = e.target.value; cr.fotos = cr.fotos.slice(0, crRegra().max); return; }
+    if (e.target.name === 'cr-metodo') { cr.metodo = e.target.value; cr.fotos = cr.fotos.slice(0, crRegra().max); renderCriar(); return; }
     if (e.target.id === 'cr-cat') { crLerDados(); renderCriar(); var nc = $('#cr-novacat'); if (nc) nc.focus(); return; }
     var inp = e.target.closest('[data-cr-foto]');
     if (inp && inp.files && inp.files[0]) {
@@ -5743,6 +5749,18 @@
     if (e.target.closest('[data-cr-publicar]')) { crConcluir(true); return; }
     if (e.target.closest('[data-cr-rascunho]')) { crConcluir(false); return; }
     if (e.target.closest('[data-cr-refazer]')) { cr.fotos = []; cr.tarefa = null; cr.erro = ''; cr.passo = 'metodo'; renderCriar(); return; }
+    if (e.target.closest('[data-cr-montar]')) {
+      // "Montar pela foto": a IA lê o anúncio e o site monta o 3D (não usa o provedor nem a cota do plano)
+      var xm = { id: 'produto-' + Date.now().toString(36), nome: '', categoria: rascunho.categorias[0] || 'Geral', preco: 0, descricao: '',
+        dim: { largura: 5, profundidade: 5, altura: 5 }, modelo: '', ilustrativo: true, ingredientes: '', alergenos: [], tamanhos: [], adicionais: [] };
+      if (rascunho.categorias.indexOf(xm.categoria) < 0) rascunho.categorias.push(xm.categoria);
+      rascunho.produtos.unshift(xm);
+      fecharDialogo($('#dlg-criar'));
+      if (!$('#dlg-admin').open) abrirDialogo($('#dlg-admin'));
+      abertoNoAdmin = xm.id; abaAdmin = 'produtos'; renderAdmin();
+      abrirMovelIA(xm);
+      return;
+    }
     if (e.target.closest('[data-cr-arquivo]')) {
       fecharDialogo($('#dlg-criar'));
       if (!$('#dlg-admin').open) { rascunho = clonar(dados); abrirDialogo($('#dlg-admin')); }
