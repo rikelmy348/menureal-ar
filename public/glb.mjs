@@ -273,7 +273,8 @@ export function juntarGlbs(lista, folgaM = 0.02, posicoes = null) {
 export function gerarForma(op) {
   const [L, A, P] = op.medidasM;
   const partes = []; // { pos, nor, uv, idx, mat }
-  const MAT_ROTULO = 0, MAT_COR = 1, MAT_METAL = 2;
+  const MAT_ROTULO = 0, MAT_COR = 1, MAT_METAL = 2, MAT_VERSO = 3, MAT_TAMPA = 4;
+  const temVerso = !!op.imagemVerso;
 
   function cilindro(r, y0, y1, mat, u0, u1, seg) {
     const pos = [], nor = [], uv = [], idx = [];
@@ -290,7 +291,21 @@ export function gerarForma(op) {
     partes.push({ pos, nor, uv, idx, mat });
   }
   function rotuloCilindro(r, y0, y1, seg) {
-    // costura sem "salto": cada repetição tem seus próprios vértices
+    // costura sem "salto": cada repetição tem seus próprios vértices.
+    // Com foto do verso: metade da volta é a frente, a outra metade é o verso.
+    if (temVerso) {
+      for (let k = 0; k < 2; k++) {
+        const pos = [], nor = [], uv = [], idx = [], n = Math.ceil(seg / 2);
+        for (let i = 0; i <= n; i++) {
+          const ang = (k + i / n) * Math.PI - Math.PI / 2;
+          const x = Math.sin(ang), z = Math.cos(ang), u = i / n;
+          pos.push(x * r, y0, z * r, x * r, y1, z * r); nor.push(x, 0, z, x, 0, z); uv.push(u, 1, u, 0);
+        }
+        for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+        partes.push({ pos, nor, uv, idx, mat: k ? MAT_VERSO : MAT_ROTULO });
+      }
+      return;
+    }
     const rep = op.repetir || 1, pos = [], nor = [], uv = [], idx = [];
     for (let k = 0; k < rep; k++) {
       const base = pos.length / 3;
@@ -324,6 +339,24 @@ export function gerarForma(op) {
     for (let i = 0; i < seg; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     partes.push({ pos, nor, uv, idx, mat });
   }
+  function torno(perfil, mat, seg) { // perfil: [[raio, y], …] de baixo para cima
+    const pos = [], nor = [], uv = [], idx = [], m = perfil.length;
+    for (let i = 0; i <= seg; i++) {
+      const ang = (i / seg) * Math.PI * 2, sx = Math.sin(ang), cz = Math.cos(ang);
+      for (let j = 0; j < m; j++) {
+        const [rr, y] = perfil[j];
+        const a = perfil[Math.max(0, j - 1)], b = perfil[Math.min(m - 1, j + 1)];
+        let dr = b[0] - a[0], dy = b[1] - a[1]; const l = Math.hypot(dr, dy) || 1; dr /= l; dy /= l;
+        const nr = dy, ny = -dr;                                   // normal do perfil, para fora
+        pos.push(sx * rr, y, cz * rr); nor.push(sx * nr, ny, cz * nr); uv.push(i / seg, j / (m - 1));
+      }
+    }
+    for (let i = 0; i < seg; i++) for (let j = 0; j < m - 1; j++) {
+      const a = i * m + j, b = (i + 1) * m + j;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+    partes.push({ pos, nor, uv, idx, mat });
+  }
   function face(c, ux, uy, n, mat, comFoto) { // retângulo: centro c, meias-arestas ux, uy, normal n
     const pos = [], nor = [], uv = [];
     const cantos = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
@@ -335,7 +368,31 @@ export function gerarForma(op) {
     partes.push({ pos, nor, uv, idx: [0, 1, 2, 0, 2, 3], mat });
   }
 
-  if (op.forma === 'cilindro') {
+  if (op.forma === 'frasco') {
+    // frasco/garrafa: corpo com o rótulo, ombro curvo, gargalo e tampa
+    const r = L / 2, seg = 72;
+    const hT = A * 0.17, hG = A * 0.05, hO = A * 0.13, hC = A - hT - hG - hO;
+    const rG = r * 0.4, rT = r * 0.47;
+    const y0 = Math.min(A * 0.04, 0.01), y1 = hC - Math.min(A * 0.03, 0.008);
+    disco(r * 0.96, 0, false, MAT_COR, seg);
+    torno([[r * 0.96, 0], [r, 0.004 * A], [r, y0]], MAT_COR, seg);
+    rotuloCilindro(r, y0, y1, seg);
+    const ombro = [[r, y1], [r, hC]];
+    for (let k = 1; k <= 10; k++) { const t = k / 10; ombro.push([rG + (r - rG) * Math.cos(t * Math.PI / 2), hC + hO * Math.sin(t * Math.PI / 2)]); }
+    ombro.push([rG, hC + hO + hG]);
+    torno(ombro, MAT_COR, seg);
+    torno([[rT, hC + hO + hG], [rT, A - 0.004 * A], [rT * 0.96, A]], MAT_TAMPA, seg);
+    disco(rT, hC + hO + hG, false, MAT_TAMPA, seg);
+    disco(rT * 0.96, A, true, MAT_TAMPA, seg);
+  } else if (op.forma === 'pote') {
+    // pote: corpo com rótulo e tampa um pouco mais larga
+    const r = L / 2, seg = 72, hT = Math.min(A * 0.22, 0.04), rT = r * 1.03;
+    disco(r, 0, false, MAT_COR, seg);
+    rotuloCilindro(r, 0, A - hT, seg);
+    torno([[rT, A - hT], [rT, A - 0.003], [rT * 0.97, A]], MAT_TAMPA, seg);
+    disco(rT, A - hT, false, MAT_TAMPA, seg);
+    disco(rT * 0.97, A, true, MAT_TAMPA, seg);
+  } else if (op.forma === 'cilindro') {
     const r = L / 2, seg = 72;
     if (op.bordasMetal) {
       const b = Math.min(A * 0.05, 0.02), aba = Math.min(r * 0.06, 0.008);
@@ -354,7 +411,7 @@ export function gerarForma(op) {
   } else {
     const x = L / 2, y = A / 2, z = P / 2;
     face([0, y, z], [x, 0, 0], [0, y, 0], [0, 0, 1], MAT_ROTULO, true);     // frente: foto
-    face([0, y, -z], [-x, 0, 0], [0, y, 0], [0, 0, -1], MAT_COR, false);     // trás
+    face([0, y, -z], [-x, 0, 0], [0, y, 0], [0, 0, -1], temVerso ? MAT_VERSO : MAT_COR, temVerso);     // trás: foto do verso, se houver
     face([x, y, 0], [0, 0, -z], [0, y, 0], [1, 0, 0], MAT_COR, false);       // direita
     face([-x, y, 0], [0, 0, z], [0, y, 0], [-1, 0, 0], MAT_COR, false);      // esquerda
     face([0, A, 0], [x, 0, 0], [0, 0, -z], [0, 1, 0], MAT_COR, false);       // topo
@@ -394,12 +451,15 @@ export function gerarForma(op) {
     json.images = [{ bufferView: vista(op.imagem), mimeType: 'image/jpeg' }];
     json.samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }];
     json.textures = [{ source: 0, sampler: 0 }];
+    if (temVerso && porMat.has(MAT_VERSO)) { json.images.push({ bufferView: vista(op.imagemVerso), mimeType: 'image/jpeg' }); json.textures.push({ source: 1, sampler: 0 }); }
   }
   const cor = op.cor || [0.8, 0.8, 0.8];
   const defMat = {
     [MAT_ROTULO]: { name: 'rotulo', pbrMetallicRoughness: Object.assign({ metallicFactor: 0, roughnessFactor: 0.5 }, temFoto ? { baseColorTexture: { index: 0 } } : { baseColorFactor: [...cor, 1] }) },
     [MAT_COR]: { name: 'cor', pbrMetallicRoughness: { baseColorFactor: [...cor, 1], metallicFactor: 0, roughnessFactor: 0.6 } },
-    [MAT_METAL]: { name: 'metal', doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [0.8, 0.81, 0.83, 1], metallicFactor: 1, roughnessFactor: 0.32 } }
+    [MAT_METAL]: { name: 'metal', doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [0.8, 0.81, 0.83, 1], metallicFactor: 1, roughnessFactor: 0.32 } },
+    [MAT_VERSO]: { name: 'verso', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.5, baseColorTexture: { index: 1 } } },
+    [MAT_TAMPA]: { name: 'tampa', pbrMetallicRoughness: { baseColorFactor: [...(op.corTampa || [0.05, 0.05, 0.05]), 1], metallicFactor: op.tampaMetal ? 1 : 0, roughnessFactor: op.tampaMetal ? 0.3 : 0.45 } }
   };
   for (const [mat, g] of porMat) {
     json.materials.push(defMat[mat]);

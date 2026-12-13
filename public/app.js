@@ -4380,7 +4380,7 @@
     return '<details class="conta-det forma-det"' + (st.aberto ? ' open' : '') + ' data-forma-det><summary>Produto de formato simples? Montar com forma + foto</summary>' +
       '<p class="mini">Para latas, baldes, vasos, caixas e colchões: o 3D sai com a forma exata, nas medidas acima, e a foto vira o rótulo. Fica muito mais nítido que o “Criar com fotos”.</p>' +
       '<div class="campos campos--2">' +
-        campo('Formato', '<select data-forma-tipo><option value="cilindro"' + (forma === 'cilindro' ? ' selected' : '') + '>Redondo (lata, balde, vaso)</option><option value="caixa"' + (forma === 'caixa' ? ' selected' : '') + '>Retangular (caixa, colchão)</option></select>') +
+        campo('Formato', '<select data-forma-tipo><option value="frasco"' + (forma === 'frasco' ? ' selected' : '') + '>Frasco ou garrafa</option><option value="pote"' + (forma === 'pote' ? ' selected' : '') + '>Pote com tampa</option><option value="cilindro"' + (forma === 'cilindro' ? ' selected' : '') + '>Redondo (lata, balde, vaso)</option><option value="caixa"' + (forma === 'caixa' ? ' selected' : '') + '>Retangular (caixa, colchão)</option></select>') +
         campo('Cor do resto', '<input type="color" data-forma-cor value="' + (st.cor || '#d9d9d9') + '">') +
       '</div>' +
       '<label class="btn btn--sec btn--p" style="cursor:pointer">' + ICONES.camera + (st.img ? 'Trocar a foto' : 'Escolher a foto do rótulo / frente') + '<input type="file" accept="image/*" data-forma-foto hidden></label>' +
@@ -4442,7 +4442,7 @@
     btn.disabled = true; btn.textContent = 'Montando…';
     Promise.all([carregarModuloGlb(), fotoRecortada(st)]).then(function (r) {
       var glb = r[0].gerarForma({ forma: st.forma || 'cilindro', medidasM: [d.largura / 100, d.altura / 100, d.profundidade / 100],
-        imagem: r[1], cor: hexParaRgb(st.cor || '#d9d9d9'), bordasMetal: st.forma !== 'caixa' && st.metal !== false, repetir: st.forma !== 'caixa' && st.dupla !== false ? 2 : 1 });
+        imagem: r[1], cor: hexParaRgb(st.cor || '#d9d9d9'), bordasMetal: st.forma === 'cilindro' && st.metal !== false, repetir: st.forma !== 'caixa' && st.dupla !== false ? 2 : 1 });
       if (st.url) URL.revokeObjectURL(st.url);
       st.glb = glb; st.url = URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' }));
       var det = btn.closest('[data-forma-det]');
@@ -5494,10 +5494,11 @@
 
   function renderCriar() {
     if (!cr) return;
-    var passos = { metodo: 1, fotos: 2, dados: 3, gerando: 4, pronto: 4 };
+    var passos = { metodo: 1, fotos: 2, dados: 3, gerando: 4, pronto: 4, rotulo: 2 };
     var n = passos[cr.passo];
     $('#criar-passo').textContent = cr.passo === 'gerando' ? 'Gerando o modelo' : cr.passo === 'pronto' ? 'Resultado' : 'Passo ' + n + ' de 3';
-    $('#criar-titulo').textContent = { metodo: 'Criar produto 3D', fotos: cr.metodo === 'foto_unica' ? 'Envie a foto' : 'Envie as fotos', dados: 'Sobre o produto', gerando: 'Criando o 3D', pronto: 'Confira o resultado' }[cr.passo];
+    if (cr.passo === 'rotulo') $('#criar-passo').textContent = 'Passo 2 de 2';
+    $('#criar-titulo').textContent = { rotulo: 'Embalagem com rótulo', metodo: 'Criar produto 3D', fotos: cr.metodo === 'foto_unica' ? 'Envie a foto' : 'Envie as fotos', dados: 'Sobre o produto', gerando: 'Criando o 3D', pronto: 'Confira o resultado' }[cr.passo];
     $('#criar-trilho').style.width = (n / 4 * 100) + '%';
     var corpo = $('#criar-corpo'), rod = $('#criar-rodape');
     var erro = cr.erro ? '<div class="ar-indisp" role="alert"><strong>Não foi possível continuar</strong>' + esc(cr.erro) + '</div>' : '';
@@ -5509,6 +5510,7 @@
         '<div class="metodos" role="radiogroup" aria-label="Método de criação">' +
           htmlMetodo('foto_unica', 'Foto única', 'Mais rápido', 'Envie 1 foto. A IA monta o 3D e <strong>estima as partes que não aparecem</strong> na foto, como as costas e a parte de baixo.', ['1 foto', 'Resultado aproximado']) +
           htmlMetodo('varias_fotos', 'Várias fotos', 'Mais fiel', 'Envie de 2 a 4 fotos do mesmo produto, de ângulos diferentes. A IA tem mais informação e o 3D fica <strong>mais parecido com o produto real</strong>.', ['2 a 4 fotos', 'Maior fidelidade']) +
+          htmlMetodo('rotulo', 'Embalagem com rótulo', 'Letras nítidas', 'Para <strong>frascos, garrafas, potes, latas e caixas</strong>. O site monta a forma e usa a sua foto como rótulo, então as letras ficam legíveis. A IA das opções acima costuma deixar letras tortas.', ['Foto da frente e de trás', 'Não gasta criação do plano']) +
           (!ehAlimento(rascunho) ? htmlMetodo('montar', 'Montar pela foto (IA)', 'Armários e estantes', 'Para <strong>armário, guarda-roupa, cômoda, rack, estante, sapateira e balcão</strong>. Envie a foto do anúncio: a IA lê as medidas, portas, gavetas e cores, e o site monta o 3D com Raio-X.', ['Foto do anúncio', 'Medidas exatas', 'Não gasta criação do plano']) : '') +
         '</div>' +
         htmlUsoCriar() +
@@ -5516,7 +5518,19 @@
         '<p class="criar__alt">Já tem o arquivo 3D do produto? <button type="button" class="link-botao" data-cr-arquivo>Cadastrar com arquivo .glb</button></p>' + erro;
       rod.innerHTML = cr.metodo === 'montar'
         ? '<button class="btn btn--primario btn--bloco" type="button" data-cr-montar>Continuar</button>'
+        : cr.metodo === 'rotulo' ? '<button class="btn btn--primario btn--bloco" type="button" data-cr-ir="rotulo">Continuar</button>'
         : '<button class="btn btn--primario btn--bloco" type="button" data-cr-ir="fotos"' + (semProv || crRestam() === 0 ? ' disabled' : '') + '>' + (crRestam() === 0 ? 'Limite do plano atingido' : 'Continuar') + '</button>';
+      return;
+    }
+
+    if (cr.passo === 'rotulo') {
+      if (!cr.rot) cr.rot = rotNovo();
+      corpo.innerHTML = htmlRotulo() + erro;
+      rod.innerHTML = cr.rot.url
+        ? '<div class="pilha"><button class="btn btn--primario btn--bloco" type="button" data-rot-publicar>Publicar na vitrine</button>' +
+          '<div class="criar__acoes"><button class="btn btn--fantasma" type="button" data-rot-gerar>Atualizar</button><button class="btn btn--contorno" type="button" data-rot-rascunho>Salvar como rascunho</button></div></div>'
+        : '<div class="criar__acoes"><button class="btn btn--fantasma" type="button" data-cr-ir="metodo">Voltar</button><button class="btn btn--primario" type="button" data-rot-gerar' + (cr.rot.frente ? '' : ' disabled') + '>Ver prévia 3D</button></div>';
+      setTimeout(rotDesenhar, 0);
       return;
     }
 
@@ -5592,6 +5606,7 @@
         '<div class="criar__previa"><model-viewer src="' + esc(urlModelo(p.modelo)) + '" alt="Prévia do modelo 3D de ' + esc(p.nome) + '" camera-controls touch-action="pan-y" ' +
           (reduzMovimento ? '' : 'auto-rotate ') + 'shadow-intensity="1.1" shadow-softness="0.7" tone-mapping="neutral" environment-image="' + esc(ESTUDIO()) + '" exposure="1"></model-viewer>' +
           '<span class="criar__dica">Gire e aproxime para conferir</span></div>' +
+        '<p class="mini">Letras ou rótulo tortos? Em embalagens, use <button type="button" class="link-botao" data-cr-para-rotulo>Embalagem com rótulo</button>: o site usa a sua foto e as letras ficam nítidas.</p>' +
         (cr.metodo === 'foto_unica' ? '<div class="aviso-ia"><strong>Gerado a partir de uma foto</strong>As partes que não aparecem na foto (como as costas e a parte de baixo) foram estimadas pela IA. Confira antes de publicar. Se ficou diferente do produto, refaça com várias fotos.</div>' : '') +
         '<dl class="criar__ficha"><div><dt>Produto</dt><dd>' + esc(p.nome) + '</dd></div><div><dt>Medidas</dt><dd>' + esc(dimTexto(p.dim)) + '</dd></div><div><dt>Situação</dt><dd>Rascunho (só você vê)</dd></div></dl>' + erro;
       rod.innerHTML = '<div class="pilha"><button class="btn btn--primario btn--bloco" type="button" data-cr-publicar>Publicar na vitrine</button>' +
@@ -5603,6 +5618,117 @@
       '<span class="metodo__topo"><span class="metodo__tit">' + titulo + '</span><span class="metodo__tag">' + tag + '</span></span>' +
       '<span class="metodo__txt">' + texto + '</span>' +
       '<span class="metodo__itens">' + itens.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</span></label>';
+  }
+
+
+  // ----- "Embalagem com rótulo": o site monta a forma e usa a SUA foto como rótulo (letras nítidas) -----
+  // Tudo acontece no navegador (glb.mjs → gerarForma). Não usa IA nem gasta criação do plano.
+  var ROT_FORMAS = [
+    ['frasco', 'Frasco ou garrafa', 'perfume, sérum, shampoo, garrafa'],
+    ['pote', 'Pote com tampa', 'creme, pomada, vela, alimento'],
+    ['cilindro', 'Lata', 'lata de tinta, achocolatado, balde'],
+    ['caixa', 'Caixa', 'caixa de perfume, de eletrônico, de brinquedo']
+  ];
+  function rotNovo() { return { forma: 'frasco', frente: null, verso: null, altura: '', largura: '', prof: '', corTampa: '#1c1a18', tampaMetal: false, glb: null, url: '' }; }
+  function lerFotoRotulo(arq) {
+    return new Promise(function (ok, falha) {
+      var im = new Image();
+      im.onload = function () { ok({ img: im, recorte: { x: 0, y: 0, w: 1, h: 1 } }); };
+      im.onerror = falha;
+      im.src = URL.createObjectURL(arq);
+    });
+  }
+  function htmlFotoRotulo(lado, f, rot) {
+    if (!f) return '<label class="slot slot--rot"><input type="file" accept="image/*" data-rot-foto="' + lado + '" hidden>' + ICONES.camera + '<span class="slot__rot">' + rot + '</span><small>' + (lado === 'verso' ? 'Opcional' : 'Toque para escolher') + '</small></label>';
+    return '<div class="rot-foto"><div class="rot-foto__cab"><strong>' + rot + '</strong><span><label class="link-botao" style="cursor:pointer">Trocar<input type="file" accept="image/*" data-rot-foto="' + lado + '" hidden></label> · <button type="button" class="link-botao" data-rot-tirar="' + lado + '">Tirar</button></span></div>' +
+      '<canvas class="forma-recorte" data-rot-canvas="' + lado + '"></canvas><small>Arraste o dedo para marcar só o rótulo, sem o fundo da foto.</small></div>';
+  }
+  function htmlRotulo() {
+    var R = cr.rot, caixa = R.forma === 'caixa', tampa = R.forma === 'frasco' || R.forma === 'pote';
+    var cats = rascunho.categorias || [];
+    if (!cr.categoria) cr.categoria = cats[0] || '__nova';
+    return '<p class="criar__intro">O site monta a forma da embalagem e usa <strong>a sua foto como rótulo</strong>. As letras ficam nítidas como na foto. Não usa IA e não gasta criação do plano.</p>' +
+      '<div class="formas-rot" role="radiogroup" aria-label="Formato">' + ROT_FORMAS.map(function (f) {
+        return '<label class="forma-rot"><input type="radio" name="rot-forma" value="' + f[0] + '"' + (R.forma === f[0] ? ' checked' : '') + '><strong>' + f[1] + '</strong><small>' + f[2] + '</small></label>';
+      }).join('') + '</div>' +
+      '<div class="rot-fotos">' + htmlFotoRotulo('frente', R.frente, 'Rótulo da frente') + htmlFotoRotulo('verso', R.verso, caixa ? 'Parte de trás' : 'Rótulo de trás') + '</div>' +
+      '<div class="campos campos--' + (caixa ? '3' : '2') + '">' +
+        campo('Altura (cm)', '<input id="rot-alt" type="number" min="1" max="300" step="0.1" inputmode="decimal" value="' + esc(R.altura) + '">') +
+        campo(caixa ? 'Largura (cm)' : 'Diâmetro (cm)', '<input id="rot-larg" type="number" min="1" max="300" step="0.1" inputmode="decimal" value="' + esc(R.largura) + '">') +
+        (caixa ? campo('Profundidade (cm)', '<input id="rot-prof" type="number" min="1" max="300" step="0.1" inputmode="decimal" value="' + esc(R.prof) + '">') : '') +
+      '</div>' +
+      (tampa ? '<div class="rot-tampa"><label class="campo">Cor da tampa<input type="color" id="rot-tampa" value="' + esc(R.corTampa) + '"></label><label class="checar"><input type="checkbox" id="rot-metal"' + (R.tampaMetal ? ' checked' : '') + '> Tampa metalizada</label></div>' : '') +
+      '<div class="campos">' +
+        campo('Nome do produto', '<input id="cr-nome" maxlength="60" placeholder="Ex.: Sérum Vitamina C 30 ml" value="' + esc(cr.nome) + '">') +
+        '<div class="campos campos--2">' +
+          campo('Categoria', '<select id="cr-cat">' + cats.map(function (c) { return '<option' + (c === cr.categoria ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') +
+            '<option value="__nova"' + (cr.categoria === '__nova' ? ' selected' : '') + '>+ Nova categoria</option></select>') +
+          campo('Preço (R$)', '<input id="cr-preco" inputmode="decimal" placeholder="Opcional" value="' + esc(cr.preco) + '">') +
+        '</div>' +
+        (cr.categoria === '__nova' ? campo('Nome da nova categoria', '<input id="cr-novacat" maxlength="40" placeholder="Ex.: Cosméticos" value="' + esc(cr.novaCat) + '">') : '') +
+      '</div>' +
+      (R.url ? '<div class="criar__previa criar__previa--rot" id="rot-previa"><model-viewer src="' + R.url + '" alt="Prévia da embalagem em 3D" camera-controls touch-action="pan-y" ' + (reduzMovimento ? '' : 'auto-rotate ') +
+        'shadow-intensity="1" tone-mapping="neutral" environment-image="' + esc(ESTUDIO()) + '" camera-orbit="20deg 78deg auto"></model-viewer><span class="criar__dica">Gire para ver o rótulo de trás</span></div>' : '');
+  }
+  function rotLerCampos() {
+    var R = cr.rot, g = function (id) { var el = $('#' + id); return el ? el.value : null; };
+    if (g('rot-alt') != null) R.altura = g('rot-alt');
+    if (g('rot-larg') != null) R.largura = g('rot-larg');
+    if (g('rot-prof') != null) R.prof = g('rot-prof');
+    if (g('rot-tampa') != null) R.corTampa = g('rot-tampa');
+    var m = $('#rot-metal'); if (m) R.tampaMetal = m.checked;
+    crLerDados();
+  }
+  function rotDesenhar() {
+    ['frente', 'verso'].forEach(function (lado) {
+      var cv = $('[data-rot-canvas="' + lado + '"]'), f = cr && cr.rot[lado];
+      if (cv && f) desenharRecorte(cv, f);
+    });
+  }
+  function rotMedidas() {
+    var R = cr.rot, n = function (v) { return Number(String(v).replace(',', '.')); };
+    var A = n(R.altura), L = n(R.largura), P = R.forma === 'caixa' ? n(R.prof) : L;
+    if (!(A >= 1 && A <= 300 && L >= 1 && L <= 300 && P >= 1 && P <= 300)) return null;
+    return { largura: L, altura: A, profundidade: P };
+  }
+  function rotGerar() {
+    rotLerCampos();
+    var R = cr.rot, d = rotMedidas();
+    if (!R.frente) { cr.erro = 'Escolha a foto do rótulo da frente.'; renderCriar(); return Promise.reject(); }
+    if (!d) { cr.erro = R.forma === 'caixa' ? 'Preencha altura, largura e profundidade em cm.' : 'Preencha a altura e o diâmetro em cm.'; renderCriar(); return Promise.reject(); }
+    cr.erro = '';
+    return Promise.all([carregarModuloGlb(), fotoRecortada(R.frente), R.verso ? fotoRecortada(R.verso) : null]).then(function (r) {
+      var redondo = R.forma !== 'caixa';
+      var glb = r[0].gerarForma({ forma: R.forma, medidasM: [d.largura / 100, d.altura / 100, d.profundidade / 100],
+        imagem: r[1], imagemVerso: r[2] || undefined, cor: hexParaRgb(corMedia(R.frente)),
+        bordasMetal: R.forma === 'cilindro', repetir: redondo && !R.verso ? 2 : 1,
+        corTampa: hexParaRgb(R.corTampa || '#1c1a18'), tampaMetal: !!R.tampaMetal });
+      if (R.url) URL.revokeObjectURL(R.url);
+      R.glb = glb; R.url = URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' })); R.dim = d;
+      renderCriar();
+      setTimeout(function () { var p = $('#rot-previa'); if (p) p.scrollIntoView({ block: 'center', behavior: reduzMovimento ? 'auto' : 'smooth' }); }, 60);
+    });
+  }
+  function rotPublicar(publicar) {
+    rotLerCampos();
+    var R = cr.rot, nova = cr.categoria === '__nova', cat = nova ? cr.novaCat : cr.categoria;
+    if (!cr.nome) { cr.erro = 'Dê um nome ao produto.'; renderCriar(); return; }
+    if (!cat) { cr.erro = 'Escolha ou crie uma categoria.'; renderCriar(); return; }
+    var preco = cr.preco.trim() ? lerPreco(cr.preco) : 0;
+    if (!isFinite(preco) || preco < 0) { cr.erro = 'Preço inválido.'; renderCriar(); return; }
+    var antes = R.glb ? Promise.resolve() : rotGerar();
+    antes.then(function () {
+      $$('#criar-rodape button').forEach(function (b) { b.disabled = true; });
+      return fetch(comLoja('api/modelo-arquivo') + '&nome=' + encodeURIComponent(slug(cr.nome)), {
+        method: 'POST', headers: Object.assign({ 'content-type': 'model/gltf-binary' }, credenciais()), body: R.glb
+      }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.url) throw new Error(j.erro || 'Não consegui enviar o 3D (' + r.status + ').'); return j.url; }); });
+    }).then(function (url) {
+      if (nova && rascunho.categorias.indexOf(cat) < 0) rascunho.categorias.push(cat);
+      var x = { id: 'produto-' + Date.now().toString(36), nome: cr.nome, categoria: cat, preco: preco, descricao: '', dim: R.dim, modelo: url, ilustrativo: false,
+        ingredientes: '', alergenos: [], tamanhos: [], adicionais: [], oculto: !publicar };
+      rascunho.produtos.unshift(x); cr.produtoId = x.id;
+      crConcluir(publicar);
+    }).catch(function (e) { if (e) { cr.erro = /failed to fetch|network/i.test(e.message) ? 'Sem conexão com o servidor.' : e.message; renderCriar(); } });
   }
 
   function crLerDados() {
@@ -5730,6 +5856,16 @@
 
   $('#dlg-criar').addEventListener('change', function (e) {
     if (e.target.name === 'cr-metodo') { cr.metodo = e.target.value; cr.fotos = cr.fotos.slice(0, crRegra().max); renderCriar(); return; }
+    var rf = e.target.closest('[data-rot-foto]');
+    if (rf && rf.files && rf.files[0]) {
+      var lado = rf.getAttribute('data-rot-foto');
+      rotLerCampos();
+      lerFotoRotulo(rf.files[0]).then(function (f) { cr.rot[lado] = f; cr.rot.glb = null; if (cr.rot.url) { URL.revokeObjectURL(cr.rot.url); cr.rot.url = ''; } cr.erro = ''; renderCriar(); })
+        .catch(function () { cr.erro = 'Essa foto não abriu. Use JPG ou PNG.'; renderCriar(); });
+      return;
+    }
+    if (e.target.name === 'rot-forma') { rotLerCampos(); cr.rot.forma = e.target.value; cr.rot.glb = null; if (cr.rot.url) { URL.revokeObjectURL(cr.rot.url); cr.rot.url = ''; } renderCriar(); return; }
+    if (cr && cr.passo === 'rotulo' && /^rot-(alt|larg|prof|tampa|metal)$/.test(e.target.id) && cr.rot.url) { rotLerCampos(); rotGerar().catch(function () { /* erro já mostrado */ }); return; }
     if (e.target.id === 'cr-cat') { crLerDados(); renderCriar(); var nc = $('#cr-novacat'); if (nc) nc.focus(); return; }
     var inp = e.target.closest('[data-cr-foto]');
     if (inp && inp.files && inp.files[0]) {
@@ -5749,6 +5885,12 @@
     if (e.target.closest('[data-cr-publicar]')) { crConcluir(true); return; }
     if (e.target.closest('[data-cr-rascunho]')) { crConcluir(false); return; }
     if (e.target.closest('[data-cr-refazer]')) { cr.fotos = []; cr.tarefa = null; cr.erro = ''; cr.passo = 'metodo'; renderCriar(); return; }
+    if (e.target.closest('[data-cr-para-rotulo]')) { cr.metodo = 'rotulo'; cr.rot = rotNovo(); cr.erro = ''; cr.passo = 'rotulo'; renderCriar(); return; }
+    if (e.target.closest('[data-rot-gerar]')) { rotGerar().catch(function () { /* erro já mostrado */ }); return; }
+    if (e.target.closest('[data-rot-publicar]')) { rotPublicar(true); return; }
+    if (e.target.closest('[data-rot-rascunho]')) { rotPublicar(false); return; }
+    var rtl = e.target.closest('[data-rot-tirar]');
+    if (rtl) { rotLerCampos(); cr.rot[rtl.getAttribute('data-rot-tirar')] = null; cr.rot.glb = null; if (cr.rot.url) { URL.revokeObjectURL(cr.rot.url); cr.rot.url = ''; } renderCriar(); return; }
     if (e.target.closest('[data-cr-montar]')) {
       // "Montar pela foto": a IA lê o anúncio e o site monta o 3D (não usa o provedor nem a cota do plano)
       var xm = { id: 'produto-' + Date.now().toString(36), nome: '', categoria: rascunho.categorias[0] || 'Geral', preco: 0, descricao: '',
@@ -5768,6 +5910,23 @@
       var bn = $('#admin-novo'); if (bn) bn.click();
       toast('Preencha o nome e envie o arquivo .glb em “3D do produto”.');
     }
+  });
+  $('#criar-corpo').addEventListener('pointerdown', function (e) {
+    var cv = e.target.closest('[data-rot-canvas]'); if (!cv || !cr || !cr.rot) return;
+    var f = cr.rot[cv.getAttribute('data-rot-canvas')]; if (!f) return;
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    var b = cv.getBoundingClientRect(), x0 = (e.clientX - b.left) / b.width, y0 = (e.clientY - b.top) / b.height;
+    var mover = function (ev) {
+      var x1 = Math.min(1, Math.max(0, (ev.clientX - b.left) / b.width)), y1 = Math.min(1, Math.max(0, (ev.clientY - b.top) / b.height));
+      if (Math.abs(x1 - x0) < 0.03 || Math.abs(y1 - y0) < 0.03) return;
+      f.recorte = { x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) };
+      desenharRecorte(cv, f);
+    };
+    var soltar = function () {
+      cv.removeEventListener('pointermove', mover); cv.removeEventListener('pointerup', soltar); cv.removeEventListener('pointercancel', soltar);
+      if (cr.rot.url) rotGerar().catch(function () { /* ok */ });
+    };
+    cv.addEventListener('pointermove', mover); cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', soltar);
   });
   $('#dlg-criar').addEventListener('close', function () { if (cr) clearTimeout(cr.timer); if ($('#dlg-admin').open && rascunho) renderAdmin(); });
 
