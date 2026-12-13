@@ -1833,3 +1833,10 @@ details.prod summary::after { margin-left: 4px; }
 .lg-borda { background: #2FBF71; } .lg-tampa { background: #5AA9FF; } .lg-rotulo { background: #E2B15B; }
 .contorno__aviso { padding: 10px 12px; border-radius: 10px; background: var(--superficie-2); }
 .ct-larg { display: flex; align-items: center; min-height: 46px; font-weight: 600; }
+.slots--auto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.slots--auto .slot:first-child { grid-column: 1 / -1; aspect-ratio: 4 / 3; }
+.auto-banner { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--superficie-2); border: 1px solid var(--linha); font-size: 14px; }
+.auto-banner svg { flex: none; width: 22px; height: 22px; margin-top: 2px; }
+.auto-banner p { margin: 0 0 4px; }
+.rot-fotos > *, .campos > *, #criar-corpo > * { min-width: 0; }
+.rot-foto canvas, .contorno canvas { max-width: 100%; }
