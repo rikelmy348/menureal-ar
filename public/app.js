@@ -5510,7 +5510,7 @@
         '<div class="metodos" role="radiogroup" aria-label="Método de criação">' +
           htmlMetodo('foto_unica', 'Foto única', 'Mais rápido', 'Envie 1 foto. A IA monta o 3D e <strong>estima as partes que não aparecem</strong> na foto, como as costas e a parte de baixo.', ['1 foto', 'Resultado aproximado']) +
           htmlMetodo('varias_fotos', 'Várias fotos', 'Mais fiel', 'Envie de 2 a 4 fotos do mesmo produto, de ângulos diferentes. A IA tem mais informação e o 3D fica <strong>mais parecido com o produto real</strong>.', ['2 a 4 fotos', 'Maior fidelidade']) +
-          htmlMetodo('rotulo', 'Embalagem com rótulo', 'Letras nítidas', 'Para <strong>frascos, garrafas, potes, latas e caixas</strong>. O site monta a forma e usa a sua foto como rótulo, então as letras ficam legíveis. A IA das opções acima costuma deixar letras tortas.', ['Foto da frente e de trás', 'Não gasta criação do plano']) +
+          htmlMetodo('rotulo', 'Embalagem com rótulo', 'Letras nítidas', 'Para <strong>frascos, garrafas, potes, copos, vasos, latas e caixas</strong>. A IA mede o contorno do produto na foto, você confere, e o site usa a sua foto como rótulo: as letras ficam legíveis.', ['1 foto de frente', 'Qualquer formato redondo', 'Não gasta criação do plano']) +
           (!ehAlimento(rascunho) ? htmlMetodo('montar', 'Montar pela foto (IA)', 'Armários e estantes', 'Para <strong>armário, guarda-roupa, cômoda, rack, estante, sapateira e balcão</strong>. Envie a foto do anúncio: a IA lê as medidas, portas, gavetas e cores, e o site monta o 3D com Raio-X.', ['Foto do anúncio', 'Medidas exatas', 'Não gasta criação do plano']) : '') +
         '</div>' +
         htmlUsoCriar() +
@@ -5529,8 +5529,8 @@
       rod.innerHTML = cr.rot.url
         ? '<div class="pilha"><button class="btn btn--primario btn--bloco" type="button" data-rot-publicar>Publicar na vitrine</button>' +
           '<div class="criar__acoes"><button class="btn btn--fantasma" type="button" data-rot-gerar>Atualizar</button><button class="btn btn--contorno" type="button" data-rot-rascunho>Salvar como rascunho</button></div></div>'
-        : '<div class="criar__acoes"><button class="btn btn--fantasma" type="button" data-cr-ir="metodo">Voltar</button><button class="btn btn--primario" type="button" data-rot-gerar' + (cr.rot.frente ? '' : ' disabled') + '>Ver prévia 3D</button></div>';
-      setTimeout(rotDesenhar, 0);
+        : '<div class="criar__acoes"><button class="btn btn--fantasma" type="button" data-cr-ir="metodo">Voltar</button><button class="btn btn--primario" type="button" data-rot-gerar' + (cr.rot.frente && (cr.rot.forma !== 'contorno' || (cr.rot.c && !cr.rot.lendoIA)) ? '' : ' disabled') + '>Ver prévia 3D</button></div>';
+      setTimeout(function () { rotDesenhar(); contornoDesenhar(); }, 0);
       return;
     }
 
@@ -5624,12 +5624,13 @@
   // ----- "Embalagem com rótulo": o site monta a forma e usa a SUA foto como rótulo (letras nítidas) -----
   // Tudo acontece no navegador (glb.mjs → gerarForma). Não usa IA nem gasta criação do plano.
   var ROT_FORMAS = [
+    ['contorno', 'Pelo contorno da foto', 'qualquer formato redondo: frasco em gota, garrafa, copo, vaso'],
     ['frasco', 'Frasco ou garrafa', 'perfume, sérum, shampoo, garrafa'],
     ['pote', 'Pote com tampa', 'creme, pomada, vela, alimento'],
     ['cilindro', 'Lata', 'lata de tinta, achocolatado, balde'],
     ['caixa', 'Caixa', 'caixa de perfume, de eletrônico, de brinquedo']
   ];
-  function rotNovo() { return { forma: 'frasco', frente: null, verso: null, altura: '', largura: '', prof: '', corTampa: '#1c1a18', tampaMetal: false, glb: null, url: '' }; }
+  function rotNovo() { return { forma: 'contorno', frente: null, verso: null, altura: '', largura: '', prof: '', corTampa: '#1c1a18', tampaMetal: false, glb: null, url: '' }; }
   function lerFotoRotulo(arq) {
     return new Promise(function (ok, falha) {
       var im = new Image();
@@ -5651,13 +5652,14 @@
       '<div class="formas-rot" role="radiogroup" aria-label="Formato">' + ROT_FORMAS.map(function (f) {
         return '<label class="forma-rot"><input type="radio" name="rot-forma" value="' + f[0] + '"' + (R.forma === f[0] ? ' checked' : '') + '><strong>' + f[1] + '</strong><small>' + f[2] + '</small></label>';
       }).join('') + '</div>' +
+      (R.forma === 'contorno' ? htmlContorno() :
       '<div class="rot-fotos">' + htmlFotoRotulo('frente', R.frente, 'Rótulo da frente') + htmlFotoRotulo('verso', R.verso, caixa ? 'Parte de trás' : 'Rótulo de trás') + '</div>' +
       '<div class="campos campos--' + (caixa ? '3' : '2') + '">' +
         campo('Altura (cm)', '<input id="rot-alt" type="number" min="1" max="300" step="0.1" inputmode="decimal" value="' + esc(R.altura) + '">') +
         campo(caixa ? 'Largura (cm)' : 'Diâmetro (cm)', '<input id="rot-larg" type="number" min="1" max="300" step="0.1" inputmode="decimal" value="' + esc(R.largura) + '">') +
         (caixa ? campo('Profundidade (cm)', '<input id="rot-prof" type="number" min="1" max="300" step="0.1" inputmode="decimal" value="' + esc(R.prof) + '">') : '') +
       '</div>' +
-      (tampa ? '<div class="rot-tampa"><label class="campo">Cor da tampa<input type="color" id="rot-tampa" value="' + esc(R.corTampa) + '"></label><label class="checar"><input type="checkbox" id="rot-metal"' + (R.tampaMetal ? ' checked' : '') + '> Tampa metalizada</label></div>' : '') +
+      '') + (R.forma !== 'contorno' && tampa ? '<div class="rot-tampa"><label class="campo">Cor da tampa<input type="color" id="rot-tampa" value="' + esc(R.corTampa) + '"></label><label class="checar"><input type="checkbox" id="rot-metal"' + (R.tampaMetal ? ' checked' : '') + '> Tampa metalizada</label></div>' : '') +
       '<div class="campos">' +
         campo('Nome do produto', '<input id="cr-nome" maxlength="60" placeholder="Ex.: Sérum Vitamina C 30 ml" value="' + esc(cr.nome) + '">') +
         '<div class="campos campos--2">' +
@@ -5677,6 +5679,12 @@
     if (g('rot-prof') != null) R.prof = g('rot-prof');
     if (g('rot-tampa') != null) R.corTampa = g('rot-tampa');
     var m = $('#rot-metal'); if (m) R.tampaMetal = m.checked;
+    if (R.c) {
+      if ($('#ct-corpo')) R.c.corpoCor = $('#ct-corpo').value;
+      if ($('#ct-tampa')) R.c.tampaCor = $('#ct-tampa').value;
+      if ($('#ct-transp')) R.c.transparente = $('#ct-transp').checked;
+      if ($('#ct-volta')) R.c.daVolta = $('#ct-volta').checked;
+    }
     crLerDados();
   }
   function rotDesenhar() {
@@ -5692,6 +5700,7 @@
     return { largura: L, altura: A, profundidade: P };
   }
   function rotGerar() {
+    if (cr.rot.forma === 'contorno') return contornoGerar();
     rotLerCampos();
     var R = cr.rot, d = rotMedidas();
     if (!R.frente) { cr.erro = 'Escolha a foto do rótulo da frente.'; renderCriar(); return Promise.reject(); }
@@ -5729,6 +5738,173 @@
       rascunho.produtos.unshift(x); cr.produtoId = x.id;
       crConcluir(publicar);
     }).catch(function (e) { if (e) { cr.erro = /failed to fetch|network/i.test(e.message) ? 'Sem conexão com o servidor.' : e.message; renderCriar(); } });
+  }
+
+
+  // ----- Contorno pela foto: qualquer produto redondo (frasco em gota, garrafa, pote, copo, vaso, vela…) -----
+  // A IA (api/contorno-ia) mede a silhueta na foto; o lojista ajusta com o dedo; o navegador gira o
+  // contorno (glb.mjs → forma 'contorno') e usa a própria foto como rótulo.
+  function contornoPadrao() {
+    return { eixo: 0.5, tampa: 0.3, rotulo: { topo: 0.45, base: 0.8 }, transparente: false, daVolta: false, corpoCor: '#dddddd', tampaCor: '#e8e8e8',
+      perfil: [[0.15, 0.03], [0.18, 0.06], [0.3, 0.065], [0.31, 0.05], [0.34, 0.05], [0.4, 0.13], [0.5, 0.15], [0.8, 0.15], [0.86, 0.14], [0.88, 0.12]].map(function (p) { return { y: p[0], w: p[1] }; }) };
+  }
+  function contornoDetectar() {
+    var R = cr.rot, f = R.frente; if (!f) return;
+    R.lendoIA = true; R.avisoIA = ''; renderCriar();
+    var im = f.img, k = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight));
+    var c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    var b64 = c.toDataURL('image/jpeg', 0.86).split(',')[1];
+    fetch(comLoja('api/contorno-ia'), { method: 'POST', headers: cabecalhos(), body: JSON.stringify({ imagem: b64, largura: c.width, altura: c.height }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status); return j; }); })
+      .then(function (j) {
+        R.lendoIA = false;
+        if (!j.contorno) { R.avisoIA = j.aviso || 'A IA não reconheceu um produto redondo.'; R.c = R.c || contornoPadrao(); renderCriar(); return; }
+        var k2 = j.contorno;
+        R.c = { eixo: k2.eixo, perfil: k2.perfil, tampa: k2.tampa, rotulo: k2.rotulo, transparente: k2.transparente, daVolta: k2.daVolta, corpoCor: k2.corpoCor, tampaCor: k2.tampaCor };
+        if (k2.alturaCm && !R.altura) R.altura = String(k2.alturaCm);
+        if (k2.nome && !cr.nome) cr.nome = k2.nome;
+        R.avisoIA = 'Contorno marcado pela IA. Confira: arraste as bolinhas para encostar na borda do produto e as linhas para marcar a tampa e o rótulo.';
+        renderCriar();
+      })
+      .catch(function (e) { R.lendoIA = false; R.c = R.c || contornoPadrao(); R.avisoIA = e.message + (/dedo/.test(e.message) ? '' : ' Ajuste o contorno com o dedo.'); renderCriar(); });
+  }
+  function htmlContorno() {
+    var R = cr.rot, c = R.c;
+    if (!R.frente) return '<label class="slot slot--rot"><input type="file" accept="image/*" data-rot-foto="frente" hidden>' + ICONES.camera + '<span class="slot__rot">Foto do produto inteiro, de frente</span><small>Produto em pé, da ponta da tampa até a base</small></label>';
+    if (R.lendoIA) return '<div class="carregando plan-lendo"><div class="spinner" aria-hidden="true"></div><p><strong>A IA está medindo o contorno…</strong><br>Leva uns 20 segundos.</p></div>';
+    return (R.avisoIA ? '<p class="mini contorno__aviso">' + esc(R.avisoIA) + '</p>' : '') +
+      '<div class="contorno"><canvas data-contorno></canvas>' +
+        '<div class="contorno__leg"><span><i class="lg-borda"></i>Borda</span><span><i class="lg-tampa"></i>Fim da tampa</span><span><i class="lg-rotulo"></i>Rótulo</span></div></div>' +
+      '<div class="linha-acoes"><label class="btn btn--fantasma btn--p" style="cursor:pointer">Trocar foto<input type="file" accept="image/*" data-rot-foto="frente" hidden></label>' +
+        '<button class="btn btn--fantasma btn--p" type="button" data-ct-ia>Medir de novo com IA</button>' +
+        (R.sel != null ? '<button class="btn btn--fantasma btn--p" type="button" data-ct-tirar>Remover ponto</button>' : '') +
+        '<button class="btn btn--fantasma btn--p" type="button" data-ct-rotulo>' + (c.rotulo ? 'Sem rótulo' : 'Com rótulo') + '</button></div>' +
+      '<p class="mini">Toque perto da borda para criar um ponto. A linha tracejada é o centro do produto: arraste a bolinha de baixo para mover.</p>' +
+      '<div class="campos campos--2">' +
+        campo('Altura total (cm)', '<input id="rot-alt" type="number" min="1" max="300" step="0.1" inputmode="decimal" value="' + esc(R.altura) + '">') +
+        '<div class="campo"><span>Largura (calculada)</span><output class="ct-larg">' + (contornoMedidas() ? num(contornoMedidas().largura) + ' cm' : '—') + '</output></div>' +
+      '</div>' +
+      '<div class="rot-tampa">' +
+        '<label class="campo">Corpo<input type="color" id="ct-corpo" value="' + esc(c.corpoCor) + '"></label>' +
+        '<label class="campo">Tampa<input type="color" id="ct-tampa" value="' + esc(c.tampaCor) + '"></label>' +
+        '<div class="pilha" style="gap:4px"><label class="checar"><input type="checkbox" id="ct-transp"' + (c.transparente ? ' checked' : '') + '> Corpo transparente</label>' +
+        '<label class="checar"><input type="checkbox" id="ct-volta"' + (c.daVolta ? ' checked' : '') + '> Rótulo dá a volta</label></div>' +
+      '</div>';
+  }
+  function contornoMedidas() {
+    var R = cr.rot, c = R.c, A = Number(String(R.altura).replace(',', '.'));
+    if (!c || !R.frente || !(A >= 1 && A <= 300)) return null;
+    var W = R.frente.img.naturalWidth, H = R.frente.img.naturalHeight;
+    var ys = c.perfil.map(function (p) { return p.y; }), hPx = (Math.max.apply(null, ys) - Math.min.apply(null, ys)) * H;
+    if (!(hPx > 10)) return null;
+    var k = A / hPx, d = 2 * Math.max.apply(null, c.perfil.map(function (p) { return p.w; })) * W * k;
+    return { largura: +d.toFixed(1), profundidade: +d.toFixed(1), altura: A, k: k };
+  }
+  function contornoDesenhar() {
+    var cv = $('[data-contorno]'), R = cr && cr.rot; if (!cv || !R || !R.c || !R.frente) return;
+    var im = R.frente.img, c = R.c, larg = cv.parentNode.clientWidth || 320;
+    var e = Math.min(larg / im.naturalWidth, 520 / im.naturalHeight);
+    cv.width = Math.round(im.naturalWidth * e); cv.height = Math.round(im.naturalHeight * e);
+    var g = cv.getContext('2d'), Wc = cv.width, Hc = cv.height;
+    g.drawImage(im, 0, 0, Wc, Hc);
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 0, Wc, Hc);
+    var X = function (f) { return f * Wc; }, Y = function (f) { return f * Hc; };
+    // faixas horizontais
+    var linha = function (y, cor, rot) { g.strokeStyle = cor; g.lineWidth = 2; g.setLineDash([]); g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(Wc, Y(y)); g.stroke();
+      g.fillStyle = cor; g.font = '600 11px Inter MR, sans-serif'; g.fillText(rot, 6, Y(y) - 4); };
+    if (c.rotulo) { g.fillStyle = 'rgba(226,177,91,.18)'; g.fillRect(0, Y(c.rotulo.topo), Wc, Y(c.rotulo.base) - Y(c.rotulo.topo)); linha(c.rotulo.topo, '#E2B15B', 'Rótulo (topo)'); linha(c.rotulo.base, '#E2B15B', 'Rótulo (base)'); }
+    linha(c.tampa, '#5AA9FF', 'Fim da tampa');
+    // eixo
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(X(c.eixo), 0); g.lineTo(X(c.eixo), Hc); g.stroke(); g.setLineDash([]);
+    var yb = c.perfil[c.perfil.length - 1].y;
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(X(c.eixo), Math.min(Hc - 10, Y(yb) + 18), 7, 0, Math.PI * 2); g.fill();
+    // contorno dos dois lados
+    g.strokeStyle = '#7CFFB2'; g.lineWidth = 2;
+    [1, -1].forEach(function (s) { g.beginPath(); c.perfil.forEach(function (p, i) { var x = X(c.eixo + s * p.w), y = Y(p.y); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); });
+    c.perfil.forEach(function (p, i) {
+      g.fillStyle = i === R.sel ? '#FFD23F' : '#7CFFB2'; g.strokeStyle = '#0B0B0C'; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(X(c.eixo + p.w), Y(p.y), i === R.sel ? 7 : 5.5, 0, Math.PI * 2); g.fill(); g.stroke();
+    });
+  }
+  function contornoPonteiro(e) {
+    var cv = e.target.closest('[data-contorno]'); if (!cv || !cr || !cr.rot || !cr.rot.c) return;
+    var R = cr.rot, c = R.c, b = cv.getBoundingClientRect();
+    var fx = function (ev) { return (ev.clientX - b.left) / b.width; }, fy = function (ev) { return (ev.clientY - b.top) / b.height; };
+    var px = fx(e), py = fy(e), sx = b.width, sy = b.height, alvo = null, melhor = 22;
+    c.perfil.forEach(function (p, i) {
+      [1, -1].forEach(function (s) { var d = Math.hypot((c.eixo + s * p.w - px) * sx, (p.y - py) * sy); if (d < melhor) { melhor = d; alvo = { t: 'p', i: i }; } });
+    });
+    var yb = c.perfil[c.perfil.length - 1].y, yEixo = Math.min(1 - 10 / sy, yb + 18 / sy);
+    if (!alvo && Math.hypot((c.eixo - px) * sx, (yEixo - py) * sy) < 18) alvo = { t: 'eixo' };
+    if (!alvo) {
+      var linhas = [['tampa', c.tampa]]; if (c.rotulo) linhas.push(['topo', c.rotulo.topo], ['base', c.rotulo.base]);
+      linhas.forEach(function (l) { var d = Math.abs((l[1] - py) * sy); if (d < 14 && (!alvo || d < alvo.d)) alvo = { t: 'l', l: l[0], d: d }; });
+    }
+    if (!alvo) {
+      // toque perto da borda: cria um ponto
+      for (var i = 0; i < c.perfil.length - 1; i++) {
+        var a = c.perfil[i], q = c.perfil[i + 1];
+        if (py > a.y && py < q.y) {
+          var w = a.w + (q.w - a.w) * (py - a.y) / (q.y - a.y);
+          if (Math.abs((Math.abs(px - c.eixo) - w) * sx) < 18) { c.perfil.splice(i + 1, 0, { y: py, w: Math.abs(px - c.eixo) }); alvo = { t: 'p', i: i + 1 }; }
+          break;
+        }
+      }
+    }
+    if (!alvo) return;
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    if (alvo.t === 'p') R.sel = alvo.i;
+    var mover = function (ev) {
+      var x = Math.min(1, Math.max(0, fx(ev))), y = Math.min(1, Math.max(0, fy(ev)));
+      if (alvo.t === 'p') {
+        var P = c.perfil, lo = alvo.i ? P[alvo.i - 1].y + 0.002 : 0, hi = alvo.i < P.length - 1 ? P[alvo.i + 1].y - 0.002 : 1;
+        P[alvo.i] = { y: Math.min(hi, Math.max(lo, y)), w: Math.min(0.5, Math.abs(x - c.eixo)) };
+      } else if (alvo.t === 'eixo') c.eixo = x;
+      else if (alvo.l === 'tampa') c.tampa = y;
+      else if (alvo.l === 'topo') c.rotulo.topo = Math.min(y, c.rotulo.base - 0.01);
+      else c.rotulo.base = Math.max(y, c.rotulo.topo + 0.01);
+      contornoDesenhar();
+    };
+    var soltar = function () {
+      cv.removeEventListener('pointermove', mover); cv.removeEventListener('pointerup', soltar); cv.removeEventListener('pointercancel', soltar);
+      R.glb = null; if (R.url) { URL.revokeObjectURL(R.url); R.url = ''; }
+      rotLerCampos(); renderCriar();
+    };
+    cv.addEventListener('pointermove', mover); cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', soltar);
+    contornoDesenhar();
+  }
+  function contornoGerar() {
+    rotLerCampos();
+    var R = cr.rot, c = R.c, d = contornoMedidas();
+    if (!R.frente || !c) { cr.erro = 'Escolha a foto do produto.'; renderCriar(); return Promise.reject(); }
+    if (!d) { cr.erro = 'Preencha a altura total do produto em cm.'; renderCriar(); return Promise.reject(); }
+    cr.erro = '';
+    var im = R.frente.img, W = im.naturalWidth, H = im.naturalHeight, k = d.k / 100;   // metros por pixel
+    var ys = c.perfil.map(function (p) { return p.y; }), yBot = Math.max.apply(null, ys);
+    var m = function (fy) { return (yBot - fy) * H * k; };
+    var perfil = c.perfil.map(function (p) { return [p.w * W * k, m(p.y)]; }).reverse();
+    var rotulo = null, foto = Promise.resolve(null);
+    if (c.rotulo) {
+      var t = c.rotulo, dentro = c.perfil.filter(function (p) { return p.y >= t.topo && p.y <= t.base; });
+      var rmaxF = Math.max.apply(null, (dentro.length ? dentro : c.perfil).map(function (p) { return p.w; }));
+      var x0 = (c.eixo - rmaxF) * W, cw = 2 * rmaxF * W, y0 = t.topo * H, ch = (t.base - t.topo) * H;
+      var e = Math.min(1, 1024 / Math.max(cw, ch)), cv = document.createElement('canvas');
+      cv.width = Math.max(2, Math.round(cw * e)); cv.height = Math.max(2, Math.round(ch * e));
+      cv.getContext('2d').drawImage(im, x0, y0, cw, ch, 0, 0, cv.width, cv.height);
+      foto = new Promise(function (ok) { cv.toBlob(function (bl) { bl.arrayBuffer().then(function (a) { ok(new Uint8Array(a)); }); }, 'image/jpeg', 0.9); });
+      rotulo = { y0: m(t.base), y1: m(t.topo), rmax: rmaxF * W * k };
+    }
+    return Promise.all([carregarModuloGlb(), foto]).then(function (r) {
+      var glb = r[0].gerarForma({ forma: 'contorno', medidasM: [d.largura / 100, d.altura / 100, d.profundidade / 100], perfil: perfil,
+        tampaY: c.tampa > ys[0] + 0.002 ? m(c.tampa) : null, rotulo: r[1] ? rotulo : null, imagem: r[1] || undefined, daVolta: !!c.daVolta,
+        transparente: !!c.transparente, cor: hexParaRgb(c.corpoCor || '#dddddd'), corTampa: hexParaRgb(c.tampaCor || '#e8e8e8') });
+      if (R.url) URL.revokeObjectURL(R.url);
+      R.glb = glb; R.url = URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' }));
+      R.dim = { largura: d.largura, profundidade: d.profundidade, altura: d.altura };
+      renderCriar();
+      setTimeout(function () { var p = $('#rot-previa'); if (p) p.scrollIntoView({ block: 'center', behavior: reduzMovimento ? 'auto' : 'smooth' }); }, 60);
+    });
   }
 
   function crLerDados() {
@@ -5860,11 +6036,19 @@
     if (rf && rf.files && rf.files[0]) {
       var lado = rf.getAttribute('data-rot-foto');
       rotLerCampos();
-      lerFotoRotulo(rf.files[0]).then(function (f) { cr.rot[lado] = f; cr.rot.glb = null; if (cr.rot.url) { URL.revokeObjectURL(cr.rot.url); cr.rot.url = ''; } cr.erro = ''; renderCriar(); })
+      lerFotoRotulo(rf.files[0]).then(function (f) {
+        cr.rot[lado] = f; cr.rot.glb = null; if (cr.rot.url) { URL.revokeObjectURL(cr.rot.url); cr.rot.url = ''; } cr.erro = '';
+        if (cr.rot.forma === 'contorno' && lado === 'frente') { cr.rot.c = null; cr.rot.sel = null; contornoDetectar(); } else renderCriar();
+      })
         .catch(function () { cr.erro = 'Essa foto não abriu. Use JPG ou PNG.'; renderCriar(); });
       return;
     }
     if (e.target.name === 'rot-forma') { rotLerCampos(); cr.rot.forma = e.target.value; cr.rot.glb = null; if (cr.rot.url) { URL.revokeObjectURL(cr.rot.url); cr.rot.url = ''; } renderCriar(); return; }
+    if (cr && cr.passo === 'rotulo' && /^(rot-alt|ct-corpo|ct-tampa|ct-transp|ct-volta)$/.test(e.target.id) && cr.rot.forma === 'contorno') {
+      rotLerCampos(); var o = $('.ct-larg'), md = contornoMedidas(); if (o) o.textContent = md ? num(md.largura) + ' cm' : '—';
+      if (cr.rot.url) contornoGerar().catch(function () { /* erro já mostrado */ });
+      return;
+    }
     if (cr && cr.passo === 'rotulo' && /^rot-(alt|larg|prof|tampa|metal)$/.test(e.target.id) && cr.rot.url) { rotLerCampos(); rotGerar().catch(function () { /* erro já mostrado */ }); return; }
     if (e.target.id === 'cr-cat') { crLerDados(); renderCriar(); var nc = $('#cr-novacat'); if (nc) nc.focus(); return; }
     var inp = e.target.closest('[data-cr-foto]');
@@ -5886,6 +6070,16 @@
     if (e.target.closest('[data-cr-rascunho]')) { crConcluir(false); return; }
     if (e.target.closest('[data-cr-refazer]')) { cr.fotos = []; cr.tarefa = null; cr.erro = ''; cr.passo = 'metodo'; renderCriar(); return; }
     if (e.target.closest('[data-cr-para-rotulo]')) { cr.metodo = 'rotulo'; cr.rot = rotNovo(); cr.erro = ''; cr.passo = 'rotulo'; renderCriar(); return; }
+    if (e.target.closest('[data-ct-ia]')) { rotLerCampos(); contornoDetectar(); return; }
+    if (e.target.closest('[data-ct-tirar]')) {
+      var Rr = cr.rot; if (Rr.sel != null && Rr.c.perfil.length > 4) { Rr.c.perfil.splice(Rr.sel, 1); Rr.sel = null; Rr.glb = null; if (Rr.url) { URL.revokeObjectURL(Rr.url); Rr.url = ''; } }
+      rotLerCampos(); renderCriar(); return;
+    }
+    if (e.target.closest('[data-ct-rotulo]')) {
+      var Rc = cr.rot.c; rotLerCampos();
+      if (Rc.rotulo) { Rc._rot = Rc.rotulo; Rc.rotulo = null; } else Rc.rotulo = Rc._rot || { topo: 0.45, base: 0.8 };
+      cr.rot.glb = null; if (cr.rot.url) { URL.revokeObjectURL(cr.rot.url); cr.rot.url = ''; } renderCriar(); return;
+    }
     if (e.target.closest('[data-rot-gerar]')) { rotGerar().catch(function () { /* erro já mostrado */ }); return; }
     if (e.target.closest('[data-rot-publicar]')) { rotPublicar(true); return; }
     if (e.target.closest('[data-rot-rascunho]')) { rotPublicar(false); return; }
@@ -5911,6 +6105,7 @@
       toast('Preencha o nome e envie o arquivo .glb em “3D do produto”.');
     }
   });
+  $('#criar-corpo').addEventListener('pointerdown', contornoPonteiro);
   $('#criar-corpo').addEventListener('pointerdown', function (e) {
     var cv = e.target.closest('[data-rot-canvas]'); if (!cv || !cr || !cr.rot) return;
     var f = cr.rot[cv.getAttribute('data-rot-canvas')]; if (!f) return;

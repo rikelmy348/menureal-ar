@@ -23,6 +23,7 @@ import evento from './api/evento.mjs';
 import modeloArquivo from './api/modelo-arquivo.mjs';
 import planejado from './api/planejado.mjs';
 import movelIa from './api/movel-ia.mjs';
+import contornoIa from './api/contorno-ia.mjs';
 
 const ROTAS = {
   '/api/cardapio': cardapio,
@@ -40,7 +41,8 @@ const ROTAS = {
   '/api/evento': evento,
   '/api/modelo-arquivo': modeloArquivo,
   '/api/planejado': planejado,
-  '/api/movel-ia': movelIa
+  '/api/movel-ia': movelIa,
+  '/api/contorno-ia': contornoIa
 };
 
 // ---------------------------------------------------------------------------

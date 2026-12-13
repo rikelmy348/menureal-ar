@@ -1826,3 +1826,10 @@ details.prod summary::after { margin-left: 4px; }
 .rot-tampa { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
 .rot-tampa input[type="color"] { width: 64px; height: 40px; padding: 2px; }
 .criar__previa--rot { height: min(360px, 80vw); }
+.contorno { position: relative; display: grid; gap: 6px; }
+.contorno canvas { width: 100%; height: auto; max-height: 520px; object-fit: contain; border-radius: 12px; touch-action: none; background: #111; }
+.contorno__leg { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--tinta-2); }
+.contorno__leg i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.lg-borda { background: #2FBF71; } .lg-tampa { background: #5AA9FF; } .lg-rotulo { background: #E2B15B; }
+.contorno__aviso { padding: 10px 12px; border-radius: 10px; background: var(--superficie-2); }
+.ct-larg { display: flex; align-items: center; min-height: 46px; font-weight: 600; }

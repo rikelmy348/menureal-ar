@@ -368,7 +368,62 @@ export function gerarForma(op) {
     partes.push({ pos, nor, uv, idx: [0, 1, 2, 0, 2, 3], mat });
   }
 
-  if (op.forma === 'frasco') {
+  if (op.forma === 'contorno') {
+    // Revolução do contorno medido na foto. perfil: [[raio, y], …] em metros, de baixo para cima.
+    // Faixas: tampa (y ≥ tampaY), rótulo (y0..y1, foto) e corpo. O rótulo é a foto "desprojetada":
+    // na frente, o ponto de ângulo θ aparece na foto em x = eixo + sen(θ)·raio, então u = ½ + sen(θ)·raio/(2·rmax).
+    const seg = 96, rot = op.rotulo, tY = op.tampaY == null ? Infinity : op.tampaY;
+    const cortes = [tY]; if (rot) cortes.push(rot.y0, rot.y1);
+    const pts = [];
+    const base = op.perfil.slice().sort((a, b) => a[1] - b[1]);
+    for (let i = 0; i < base.length; i++) {
+      pts.push(base[i]);
+      if (i < base.length - 1) {
+        const [ra, ya] = base[i], [rb, yb] = base[i + 1];
+        cortes.filter((c) => c > ya + 1e-6 && c < yb - 1e-6).sort((a, b) => a - b)
+          .forEach((c) => pts.push([ra + (rb - ra) * (c - ya) / (yb - ya), c]));
+      }
+    }
+    const regiao = (ym) => (ym >= tY ? 'tampa' : rot && ym > rot.y0 && ym < rot.y1 ? 'rotulo' : 'corpo');
+    // agrupa segmentos seguidos da mesma região em faixas
+    const faixas = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const g = regiao((pts[i][1] + pts[i + 1][1]) / 2), ult = faixas[faixas.length - 1];
+      if (ult && ult.g === g) ult.p.push(pts[i + 1]); else faixas.push({ g, p: [pts[i], pts[i + 1]] });
+    }
+    function faixa(perfil, mat, a0, a1, uvRot) {
+      const m = perfil.length, n = Math.max(2, Math.round(seg * (a1 - a0) / (Math.PI * 2)));
+      const pos = [], nor = [], uv = [], idx = [];
+      for (let i = 0; i <= n; i++) {
+        const ang = a0 + (a1 - a0) * i / n, sx = Math.sin(ang), cz = Math.cos(ang);
+        for (let j = 0; j < m; j++) {
+          const [rr, y] = perfil[j];
+          const a = perfil[Math.max(0, j - 1)], b = perfil[Math.min(m - 1, j + 1)];
+          let dr = b[0] - a[0], dy = b[1] - a[1]; const l = Math.hypot(dr, dy) || 1; dr /= l; dy /= l;
+          pos.push(sx * rr, y, cz * rr); nor.push(sx * dy, -dr, cz * dy);
+          if (uvRot) {
+            const lado = cz >= 0 ? sx : -sx;                     // de trás, o texto não fica espelhado
+            uv.push(Math.min(1, Math.max(0, 0.5 + lado * rr / (2 * rot.rmax))), Math.min(1, Math.max(0, (rot.y1 - y) / (rot.y1 - rot.y0))));
+          } else uv.push(i / n, j / (m - 1));
+        }
+      }
+      for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = (i + 1) * m + j; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+      partes.push({ pos, nor, uv, idx, mat });
+    }
+    const PI = Math.PI;
+    faixas.forEach((f) => {
+      if (f.g === 'tampa') faixa(f.p, MAT_TAMPA, 0, 2 * PI);
+      else if (f.g === 'corpo') faixa(f.p, MAT_COR, 0, 2 * PI);
+      else {
+        faixa(f.p, MAT_ROTULO, -PI / 2, PI / 2, true);                       // frente: a foto
+        if (op.daVolta) faixa(f.p, MAT_ROTULO, PI / 2, 3 * PI / 2, true);    // trás: a mesma foto
+        else faixa(f.p, MAT_COR, PI / 2, 3 * PI / 2);
+      }
+    });
+    const b0 = pts[0], bN = pts[pts.length - 1];
+    if (b0[0] > 1e-4) disco(b0[0], b0[1], false, b0[1] >= tY ? MAT_TAMPA : MAT_COR, seg);
+    if (bN[0] > 1e-4) disco(bN[0], bN[1], true, bN[1] >= tY ? MAT_TAMPA : MAT_COR, seg);
+  } else if (op.forma === 'frasco') {
     // frasco/garrafa: corpo com o rótulo, ombro curvo, gargalo e tampa
     const r = L / 2, seg = 72;
     const hT = A * 0.17, hG = A * 0.05, hO = A * 0.13, hC = A - hT - hG - hO;
@@ -455,8 +510,10 @@ export function gerarForma(op) {
   }
   const cor = op.cor || [0.8, 0.8, 0.8];
   const defMat = {
-    [MAT_ROTULO]: { name: 'rotulo', pbrMetallicRoughness: Object.assign({ metallicFactor: 0, roughnessFactor: 0.5 }, temFoto ? { baseColorTexture: { index: 0 } } : { baseColorFactor: [...cor, 1] }) },
-    [MAT_COR]: { name: 'cor', pbrMetallicRoughness: { baseColorFactor: [...cor, 1], metallicFactor: 0, roughnessFactor: 0.6 } },
+    [MAT_ROTULO]: { name: 'rotulo', doubleSided: !!op.transparente, pbrMetallicRoughness: Object.assign({ metallicFactor: 0, roughnessFactor: 0.5 }, temFoto ? { baseColorTexture: { index: 0 } } : { baseColorFactor: [...cor, 1] }) },
+    [MAT_COR]: op.transparente
+      ? { name: 'corpo', alphaMode: 'BLEND', doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [...cor, 0.28], metallicFactor: 0, roughnessFactor: 0.08 } }
+      : { name: 'cor', pbrMetallicRoughness: { baseColorFactor: [...cor, 1], metallicFactor: 0, roughnessFactor: 0.6 } },
     [MAT_METAL]: { name: 'metal', doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [0.8, 0.81, 0.83, 1], metallicFactor: 1, roughnessFactor: 0.32 } },
     [MAT_VERSO]: { name: 'verso', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.5, baseColorTexture: { index: 1 } } },
     [MAT_TAMPA]: { name: 'tampa', pbrMetallicRoughness: { baseColorFactor: [...(op.corTampa || [0.05, 0.05, 0.05]), 1], metallicFactor: op.tampaMetal ? 1 : 0, roughnessFactor: op.tampaMetal ? 0.3 : 0.45 } }
