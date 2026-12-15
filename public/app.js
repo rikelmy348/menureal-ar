@@ -3543,6 +3543,7 @@
             '<label class="btn btn--sec btn--p" style="cursor:pointer">' + ICONES.cubo + 'Enviar arquivo 3D (.glb ou .gltf)<input type="file" data-up3d hidden></label>' +
             '<button class="btn btn--contorno btn--p" type="button" data-gerar-3d>' + ICONES.camera + (x.modelo ? 'Refazer com fotos' : 'Criar com fotos') + '</button>' +
             (!ehAlimento(rascunho) ? '<button class="btn btn--sec btn--p" type="button" data-movel-ia>' + ICONES.camera + (x.movel && x.movelDe === x.modelo ? 'Editar móvel da foto' : 'Montar pela foto (IA)') + '</button>' : '') +
+            (x.movel && x.movelDe === x.modelo ? '<button class="btn btn--primario btn--p" type="button" data-material>Material e orçamento</button>' : '') +
             (!ehAlimento(rascunho) ? '<button class="btn btn--sec btn--p" type="button" data-planejado>' + ICONES.cubo + (x.planejado ? 'Editar planejado' : 'Montar planejado (projeto)') + '</button>' : '') +
             (/^(api\/arquivo\/|assets\/)/.test(x.modelo) ? '<button class="btn btn--fantasma btn--p" type="button" data-reescalar>Ajustar o 3D às medidas acima</button>' : '') +
           '</div>' +
@@ -3634,6 +3635,7 @@
       (f.secoes.length < 4 ? '<button class="btn btn--contorno btn--bloco" type="button" data-mi-acao="add-sec">' + ICONES.mais + 'Adicionar parte em cima</button>' : '');
     corpo.scrollTop = rol;
     rod.innerHTML = '<div class="linha-acoes plan-rod"><button class="btn btn--fantasma btn--p" type="button" data-mi-acao="recomecar">Ler outra foto</button>' +
+      '<button class="btn btn--contorno btn--p" type="button" data-mi-material>Material e orçamento</button>' +
       '<button class="btn btn--primario" type="button" id="movel-usar">Usar este 3D no produto</button></div>';
   }
   function htmlSecaoMovel(f, s, i) {
@@ -3759,6 +3761,7 @@
     var m = movelIA;
     if (e.target.closest('#movel-ler')) { lerMovelComIA(); return; }
     if (e.target.closest('#movel-usar')) { usarMovelIA(); return; }
+    if (e.target.closest('[data-mi-material]') && movelIA && movelIA.ficha) { abrirMaterial({ id: movelIA.x.id, nome: movelIA.ficha.nome || movelIA.x.nome, movel: movelIA.ficha, _x: movelIA.x }); return; }
     var t = e.target.closest('[data-mi-tirar]');
     if (t) { lerMedEntrada(); m.descricao = ($('#movel-desc') || {}).value || m.descricao; m.arquivos.splice(Number(t.getAttribute('data-mi-tirar')), 1); renderMovelIA(); return; }
     var c = e.target.closest('[data-mi-cor]');
@@ -4937,6 +4940,8 @@
     if (bpl) { coletarAdmin(); var xpl = produtoDoAlvo(bpl); if (xpl) abrirPlanejado(xpl); return; }
     var bpt = e.target.closest('[data-pontos]');
     if (bpt) { coletarAdmin(); var xpt = produtoDoAlvo(bpt); if (xpt && xpt.modelo) abrirPontos(xpt); return; }
+    var bmat = e.target.closest('[data-material]');
+    if (bmat) { coletarAdmin(); var xmat = produtoDoAlvo(bmat); if (xmat) abrirMaterial(xmat); return; }
     var bmi = e.target.closest('[data-movel-ia]');
     if (bmi) { coletarAdmin(); var xmi = produtoDoAlvo(bmi); if (xmi) abrirMovelIA(xmi); return; }
     var bpc = e.target.closest('[data-pecas]');
@@ -6253,6 +6258,194 @@
       })
       .catch(function (e) { alvo.innerHTML = '<p class="mini">' + esc(e.message) + '</p>'; });
   }
+
+
+  // =====================================================================
+  // Lista de material e orçamento do móvel montado pela foto (movel.mjs → listaMaterial)
+  // Os preços que o lojista digita ficam guardados neste aparelho (localStorage).
+  // =====================================================================
+  var mat = null;
+  var CHAVE_PRECOS = 'menureal:precos-material:' + (LOJA || 'demo');
+  function lerPrecosMat() { try { return JSON.parse(localStorage.getItem(CHAVE_PRECOS) || '{}') || {}; } catch (e) { return {}; } }
+  function guardarPrecosMat(p) { try { localStorage.setItem(CHAVE_PRECOS, JSON.stringify(p)); } catch (e) { /* sem armazenamento: vale só agora */ } }
+  function abrirMaterial(x) {
+    if (!x || !x.movel) return;
+    mat = { x: x, lista: null, erro: '', precos: Object.assign({ chapaL: 2750, chapaA: 1850, perda: 15, maoObra: 0, margem: 0 }, lerPrecosMat()) };
+    $('#mat-titulo').textContent = 'Material e orçamento';
+    $('#mat-corpo').innerHTML = '<div class="carregando"><div class="spinner" aria-hidden="true"></div><p>Calculando as peças do móvel…</p></div>';
+    $('#mat-rodape').innerHTML = '';
+    abrirDialogo($('#dlg-material'));
+    carregarMovel().then(function (M) { return M.montarMovel(x.movel); }).then(function (r) {
+      if (!mat || mat.x !== x) return;
+      mat.lista = r.material; renderMaterial();
+    }).catch(function (e) { $('#mat-corpo').innerHTML = '<div class="ar-indisp"><strong>Não deu para calcular</strong>' + esc(e.message) + '</div>'; });
+  }
+  function nChapas(c) {
+    var p = mat.precos, area = (Number(p.chapaL) || 2750) * (Number(p.chapaA) || 1850) / 1e6;
+    return Math.max(c.area > 0 ? 1 : 0, Math.ceil(c.area * (1 + (Number(p.perda) || 0) / 100) / area - 1e-9));
+  }
+  function contaMaterial() {
+    var L = mat.lista, p = mat.precos, linhas = [], total = 0;
+    var add = function (nome, qtd, un, preco) { var v = (Number(preco) || 0) * qtd; total += v; linhas.push({ nome: nome, qtd: qtd, un: un, preco: Number(preco) || 0, valor: v }); };
+    var fita = 0;
+    L.chapas.forEach(function (c) { add(c.nome + ' (chapa)', nChapas(c), 'chapa', p['chapa_' + c.chave]); fita += c.fita; });
+    if (fita) add('Fita de borda', +(fita * 1.1).toFixed(1), 'm', p.fita);
+    L.ferragens.forEach(function (f) { add(f.nome, f.qtd, f.un, p['ferr_' + f.chave + (f.chave === 'corredica' ? f.nome.replace(/\D/g, '') : '')]); });
+    L.outros.forEach(function (o) { add(o.nome, o.qtd, o.un, p['outro_' + o.chave]); });
+    var mao = Number(p.maoObra) || 0, custo = total + mao, venda = custo * (1 + (Number(p.margem) || 0) / 100);
+    return { linhas: linhas, materiais: total, mao: mao, custo: custo, venda: venda };
+  }
+  function campoPreco(chave, valor, rot) {
+    return '<input class="mat-preco" inputmode="decimal" data-mat-p="' + chave + '" value="' + esc(valor == null || valor === '' ? '' : String(valor).replace('.', ',')) + '" placeholder="0,00" aria-label="' + esc(rot) + '">';
+  }
+  function renderMaterial() {
+    var L = mat.lista, x = mat.x, p = mat.precos, c = contaMaterial();
+    $('#mat-titulo').textContent = x.nome || 'Material e orçamento';
+    $('#mat-sub').textContent = 'Material e orçamento · ' + L.medidas.largura + ' × ' + L.medidas.altura + ' × ' + L.medidas.profundidade + ' cm';
+    var linhaPreco = function (rot, chave, qtd, un) {
+      var v = (Number(p[chave]) || 0) * qtd;
+      return '<tr><td>' + esc(rot) + '</td><td class="num">' + num(qtd) + ' ' + esc(un) + '</td><td class="num">' + campoPreco(chave, p[chave], 'Preço de ' + rot) + '</td><td class="num">' + (v ? brl(v) : '—') + '</td></tr>';
+    };
+    var fita = L.chapas.reduce(function (a, k) { return a + k.fita; }, 0);
+    $('#mat-corpo').innerHTML =
+      '<p class="aviso-ia"><strong>Estimativa a partir do projeto 3D</strong>Corpo em MDF 15 mm, fundo 3 mm e caixas de gaveta em 12 mm. Confira as medidas na peça real antes de cortar.</p>' +
+      '<section class="secao-admin"><h3>Orçamento</h3>' +
+        '<div class="tabela-rolar"><table class="tabela-mat"><thead><tr><th>Item</th><th class="num">Qtd.</th><th class="num">Preço un. (R$)</th><th class="num">Total</th></tr></thead><tbody>' +
+          L.chapas.map(function (k) { return linhaPreco(k.nome + ' — ' + num(k.area) + ' m²', 'chapa_' + k.chave, nChapas(k), nChapas(k) === 1 ? 'chapa' : 'chapas'); }).join('') +
+          (fita ? linhaPreco('Fita de borda (+10%)', 'fita', +(fita * 1.1).toFixed(1), 'm') : '') +
+          L.ferragens.map(function (f) { return linhaPreco(f.nome, 'ferr_' + f.chave + (f.chave === 'corredica' ? f.nome.replace(/\D/g, '') : ''), f.qtd, f.un); }).join('') +
+          L.outros.map(function (o) { return linhaPreco(o.nome, 'outro_' + o.chave, o.qtd, o.un); }).join('') +
+        '</tbody></table></div>' +
+        '<div class="campos campos--2">' +
+          campo('Mão de obra e montagem (R$)', '<input inputmode="decimal" data-mat-p="maoObra" value="' + esc(p.maoObra ? String(p.maoObra).replace('.', ',') : '') + '" placeholder="0,00">') +
+          campo('Margem de lucro (%)', '<input inputmode="decimal" data-mat-p="margem" value="' + esc(p.margem ? String(p.margem).replace('.', ',') : '') + '" placeholder="0">') +
+        '</div>' +
+        '<dl class="mat-total" id="mat-total"></dl>' +
+        '<details class="conta-det"><summary>Tamanho da chapa e perda</summary><div class="campos campos--3">' +
+          campo('Comprimento (mm)', '<input inputmode="numeric" data-mat-p="chapaL" value="' + esc(p.chapaL) + '">') +
+          campo('Largura (mm)', '<input inputmode="numeric" data-mat-p="chapaA" value="' + esc(p.chapaA) + '">') +
+          campo('Perda (%)', '<input inputmode="numeric" data-mat-p="perda" value="' + esc(p.perda) + '">') +
+        '</div><p class="mini">Os preços ficam salvos neste aparelho para os próximos orçamentos.</p></details>' +
+      '</section>' +
+      '<section class="secao-admin"><h3>Lista de corte (' + L.corte.reduce(function (a, k) { return a + k.qtd; }, 0) + ' peças)</h3>' +
+        '<div class="tabela-rolar"><table class="tabela-mat"><thead><tr><th class="num">Qtd.</th><th>Peça</th><th class="num">Comp. × Larg. (mm)</th><th>Material</th></tr></thead><tbody>' +
+          L.corte.map(function (k) {
+            var ch = L.chapas.filter(function (z) { return z.chave === k.chapa; })[0];
+            return '<tr><td class="num">' + k.qtd + '</td><td>' + esc(k.nome) + '</td><td class="num">' + k.comp + ' × ' + k.larg + '</td><td>' + esc(ch ? ch.nome : k.esp + ' mm') + '</td></tr>';
+          }).join('') +
+        '</tbody></table></div>' +
+        '<p class="mini">Cor do corpo: ' + esc(L.corpo) + (L.material ? ' · ' + esc(L.material) : '') + '. Fita de borda estimada: ' + num(+fita.toFixed(1)) + ' m.</p>' +
+      '</section>';
+    $('#mat-rodape').innerHTML = '<div class="pilha">' +
+      '<button class="btn btn--primario btn--bloco" type="button" data-mat-usar>Usar o preço no produto</button>' +
+      '<div class="linha-acoes"><button class="btn btn--contorno btn--p" type="button" data-mat-imprimir>Imprimir ou PDF</button>' +
+      '<button class="btn btn--contorno btn--p" type="button" data-mat-zap>Copiar para o cliente (WhatsApp)</button>' +
+      '<button class="btn btn--fantasma btn--p" type="button" data-mat-csv>Baixar lista de corte (.csv)</button></div></div>';
+    atualizarTotalMat();
+  }
+  function atualizarTotalMat() {
+    var c = contaMaterial(), el = $('#mat-total'); if (!el) return;
+    el.innerHTML = '<div><dt>Materiais</dt><dd>' + brl(c.materiais) + '</dd></div><div><dt>Mão de obra</dt><dd>' + brl(c.mao) + '</dd></div>' +
+      '<div><dt>Custo total</dt><dd>' + brl(c.custo) + '</dd></div><div class="mat-total__venda"><dt>Preço de venda sugerido</dt><dd>' + brl(c.venda) + '</dd></div>';
+    $$('#mat-corpo .tabela-mat tbody tr').forEach(function (tr) {
+      var inp = tr.querySelector('[data-mat-p]'); if (!inp) return;
+      var q = parseFloat(tr.children[1].textContent.replace(/\./g, '').replace(',', '.')) || 0, v = (Number(mat.precos[inp.getAttribute('data-mat-p')]) || 0) * q;
+      tr.children[3].textContent = v ? brl(v) : '—';
+    });
+  }
+  // o que vai incluso, em palavras de cliente (sem custos)
+  function inclusoMaterial() {
+    var L = mat.lista, f = mat.x.movel || {}, itens = [];
+    var corpo = L.chapas.filter(function (k) { return k.chave === 'corpo15'; })[0];
+    itens.push('Corpo em ' + (L.material || 'MDF 15 mm') + ' ' + String(L.corpo || '').toLowerCase());
+    var conta = function (nome) { return L.corte.filter(function (k) { return k.nome === nome; }).reduce(function (a, k) { return a + k.qtd; }, 0); };
+    var np = conta('Porta'), ng = conta('Frente de gaveta'), npr = conta('Prateleira');
+    if (np) itens.push(np + (np === 1 ? ' porta' : ' portas'));
+    if (ng) itens.push(ng + (ng === 1 ? ' gaveta' : ' gavetas'));
+    if (npr) itens.push(npr + (npr === 1 ? ' prateleira' : ' prateleiras'));
+    var PL = { 'Dobradiça': 'Dobradiças', 'Corrediça': 'Corrediças', 'Puxador': 'Puxadores', 'Pé': 'Pés', 'Rodízio': 'Rodízios', 'Pistão': 'Pistões' };
+    L.ferragens.forEach(function (fe) {
+      var nome = fe.nome, w = nome.split(' ')[0];
+      if ((fe.qtd > 1 || fe.un === 'par') && PL[w]) nome = PL[w] + nome.slice(w.length);
+      itens.push(fe.qtd + ' ' + (fe.un === 'par' ? (fe.qtd === 1 ? 'par de ' : 'pares de ') : '') + nome.charAt(0).toLowerCase() + nome.slice(1));
+    });
+    L.outros.forEach(function (o) { itens.push(o.nome.toLowerCase()); });
+    if (!corpo) itens.shift();
+    return itens;
+  }
+  function textoOrcamento() {
+    var c = contaMaterial(), x = mat.x, L = mat.lista, loja = (dados.padaria && dados.padaria.nome) || '';
+    return '*Orçamento' + (loja ? ' — ' + loja : '') + '*\n' + (x.nome || 'Móvel') + '\nMedidas: ' + L.medidas.largura + ' × ' + L.medidas.altura + ' × ' + L.medidas.profundidade + ' cm (L × A × P)\n\n' +
+      'Inclui:\n' + inclusoMaterial().map(function (t) { return '• ' + t; }).join('\n') +
+      '\n\n*Valor: ' + brl(c.venda) + '*';
+  }
+  $('#dlg-material').addEventListener('input', function (e) {
+    var k = e.target.getAttribute('data-mat-p'); if (!k || !mat) return;
+    var v = String(e.target.value).replace(/\./g, '').replace(',', '.');
+    mat.precos[k] = v === '' ? '' : Number(v);
+    guardarPrecosMat(mat.precos);
+    if (k === 'chapaL' || k === 'chapaA' || k === 'perda') return;   // muda a quantidade de chapas: refaz ao sair do campo
+    atualizarTotalMat();
+  });
+  $('#dlg-material').addEventListener('change', function (e) {
+    var k = e.target.getAttribute('data-mat-p');
+    if (k === 'chapaL' || k === 'chapaA' || k === 'perda') { var y = $('#mat-corpo').scrollTop; renderMaterial(); $('#mat-corpo').scrollTop = y; }
+  });
+  $('#dlg-material').addEventListener('click', function (e) {
+    if (!mat || !mat.lista) return;
+    if (e.target.closest('[data-mat-usar]')) {
+      var c = contaMaterial();
+      if (!(c.venda > 0)) { toast('Preencha os preços para calcular o valor.'); return; }
+      var alvo = mat.x._x || mat.x;
+      alvo.preco = Math.round(c.venda * 100) / 100;
+      fecharDialogo($('#dlg-material'));
+      if ($('#dlg-admin').open && !$('#dlg-movel').open) { abertoNoAdmin = alvo.id; renderAdmin(); }
+      toast('Preço ' + brl(alvo.preco) + ' aplicado. ' + ($('#dlg-movel').open ? 'Toque em “Usar este 3D no produto” e depois em Salvar alterações.' : 'Toque em Salvar alterações.'));
+      return;
+    }
+    if (e.target.closest('[data-mat-zap]')) {
+      var t = textoOrcamento();
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Orçamento copiado. Cole no WhatsApp.'); })
+        .catch(function () { window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); });
+      return;
+    }
+    if (e.target.closest('[data-mat-csv]')) {
+      var L = mat.lista, linhas = [['Quantidade', 'Peca', 'Comprimento (mm)', 'Largura (mm)', 'Espessura (mm)', 'Material']].concat(L.corte.map(function (k) {
+        var ch = L.chapas.filter(function (z) { return z.chave === k.chapa; })[0];
+        return [k.qtd, k.nome, k.comp, k.larg, k.esp, ch ? ch.nome : ''];
+      }));
+      var csv = '﻿' + linhas.map(function (l) { return l.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n');
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = 'lista-de-corte-' + slug(mat.x.nome || 'movel') + '.csv'; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      return;
+    }
+    if (e.target.closest('[data-mat-imprimir]')) {
+      var c2 = contaMaterial(), L2 = mat.lista, x2 = mat.x, loja = (dados.padaria && dados.padaria.nome) || '';
+      var w = window.open('', '_blank');
+      if (!w) { toast('Permita janelas para imprimir.'); return; }
+      var td = function (v, n) { return '<td' + (n ? ' class="n"' : '') + '>' + esc(String(v)) + '</td>'; };
+      w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento — ' + esc(x2.nome || 'Móvel') + '</title><style>' +
+        'body{font:14px/1.45 system-ui,sans-serif;color:#111;margin:32px}h1{font-size:22px;margin:0}h2{font-size:16px;margin:28px 0 8px}p{margin:4px 0;color:#555}' +
+        'table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ddd}th{background:#f4f4f5}.n{text-align:right;font-variant-numeric:tabular-nums}' +
+        '.tot td{font-weight:700;border-top:2px solid #111}small{color:#777}.pg{break-before:page;page-break-before:always}.valor{font-size:26px;font-weight:700;margin:18px 0 4px}ul{padding-left:20px}</style></head><body>' +
+        '<h1>' + esc(loja) + ' — Orçamento</h1><p>' + new Date().toLocaleDateString('pt-BR') + '</p>' +
+        '<h2>' + esc(x2.nome || 'Móvel') + '</h2><p>Medidas: ' + L2.medidas.largura + ' × ' + L2.medidas.altura + ' × ' + L2.medidas.profundidade + ' cm (largura × altura × profundidade)</p>' +
+        '<h2>Inclui</h2><ul>' + inclusoMaterial().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+        '<p class="valor">' + brl(c2.venda) + '</p>' +
+        '<div class="pg"><h1>Uso interno — materiais e custos</h1><p>' + esc(x2.nome || 'Móvel') + ' · ' + L2.medidas.largura + ' × ' + L2.medidas.altura + ' × ' + L2.medidas.profundidade + ' cm</p>' +
+        '<h2>Materiais e ferragens</h2><table><tr><th>Item</th><th class="n">Qtd.</th><th class="n">Preço un.</th><th class="n">Total</th></tr>' +
+        c2.linhas.map(function (l) { return '<tr>' + td(l.nome) + td(num(l.qtd) + ' ' + l.un, 1) + td(l.preco ? brl(l.preco) : '—', 1) + td(l.valor ? brl(l.valor) : '—', 1) + '</tr>'; }).join('') +
+        '<tr>' + td('Materiais') + '<td></td><td></td>' + td(brl(c2.materiais), 1) + '</tr>' + (c2.mao ? '<tr>' + td('Mão de obra e montagem') + '<td></td><td></td>' + td(brl(c2.mao), 1) + '</tr>' : '') +
+        '<tr class="tot">' + td('Custo total') + '<td></td><td></td>' + td(brl(c2.custo), 1) + '</tr>' +
+        '<tr>' + td('Preço de venda (margem de ' + num(Number(mat.precos.margem) || 0) + '%)') + '<td></td><td></td>' + td(brl(c2.venda), 1) + '</tr></table>' +
+        '<h2>Lista de corte</h2><table><tr><th class="n">Qtd.</th><th>Peça</th><th class="n">Comp. × Larg. (mm)</th><th class="n">Esp.</th><th>Material</th></tr>' +
+        L2.corte.map(function (k) { var ch = L2.chapas.filter(function (z) { return z.chave === k.chapa; })[0]; return '<tr>' + td(k.qtd, 1) + td(k.nome) + td(k.comp + ' × ' + k.larg, 1) + td(k.esp + ' mm', 1) + td(ch ? ch.nome : '') + '</tr>'; }).join('') +
+        '</table><p><small>Estimativa a partir do projeto 3D (corpo 15 mm, fundo 3 mm, gavetas 12 mm). Confira as medidas antes de cortar.</small></p></div>' +
+        '<script>window.onload=function(){window.print()}<\/script></body></html>');
+      w.document.close();
+    }
+  });
 
   // Painel do dono da plataforma: contas dos estabelecimentos
   function carregarLojas() {

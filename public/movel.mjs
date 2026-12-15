@@ -151,9 +151,10 @@ export async function montarMovel(fBruta) {
   // ---- peças (cada uma vira um ou mais nós com o mesmo nome: o Raio-X junta)
   const pecas = [];
   const material = f.material ? f.material + ' ' : '';
-  function peca(nome, tipo, mat, extra) { const p = { ex: Object.assign({ nome, tipo, material: mat, explodir: 'frente' }, extra || {}), partes: new Map() }; pecas.push(p); return p; }
+  function peca(nome, tipo, mat, extra) { const p = { ex: Object.assign({ nome, tipo, material: mat, explodir: 'frente' }, extra || {}), partes: new Map(), blocos: [] }; pecas.push(p); return p; }
   function caixa(p, m, x0, x1, y0, y1, z0, z1, du = 0) {
     if (x1 - x0 < 0.05 || y1 - y0 < 0.05 || z1 - z0 < 0.05) return;
+    p.blocos.push({ m, dx: x1 - x0, dy: y1 - y0, dz: z1 - z0 });   // para a lista de material
     if (!p.partes.has(m)) p.partes.set(m, { pos: [], nor: [], uv: [], idx: [] });
     const q = p.partes.get(m);
     const faces = [[[1, 0, 0], [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]]], [[-1, 0, 0], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]]],
@@ -378,7 +379,7 @@ export async function montarMovel(fBruta) {
     json.extensions = { KHR_materials_variants: { variants: f.cores.map((c) => ({ name: c.nome })) } };
   }
   const medidas = { largura: +((mmx[0] - mmn[0]) * 100).toFixed(1), altura: +((mmx[1] - mmn[1]) * 100).toFixed(1), profundidade: +((mmx[2] - mmn[2]) * 100).toFixed(1) };
-  return { glb: escreverGlb(json, bin), medidas, resumo: Object.assign(resumoMovel(f), { pecas: pecas.length }), ficha: f };
+  return { glb: escreverGlb(json, bin), medidas, resumo: Object.assign(resumoMovel(f), { pecas: pecas.length }), ficha: f, material: listaMaterial(f, pecas, M) };
 }
 
 /** A ficha do Armário G (exemplo e teste). */
@@ -398,3 +399,84 @@ export const EXEMPLO_MOVEL = {
   ],
   observacoes: ''
 };
+
+
+/* =========================================================================
+   Lista de material (estimativa a partir do projeto 3D)
+   Cada peça do 3D vira uma linha da lista de corte (medidas em mm, já
+   agrupadas por peças iguais), mais ferragens, vidro e espelho.
+   Construção padrão do montador: corpo MDF 15 mm, tampo 25 mm, fundo 3 mm,
+   caixa de gaveta 12 mm com fundo 3 mm. A marcenaria confere antes de cortar.
+   ========================================================================= */
+function listaMaterial(f, pecas, M) {
+  const mm = (v) => Math.round(v * 10);
+  const corte = new Map(), vidros = { vidro: 0, espelho: 0 };
+  let portas = [], gavetas = [];
+  for (const p of pecas) {
+    const ex = p.ex, base = ex.nome.replace(/\s+\d+$/, '');
+    let blocos = p.blocos;
+    // a lateral é uma chapa inteira: junta os pedaços de cada parte do móvel (mesma espessura e profundidade)
+    if (/^Lateral/.test(base) && blocos.length > 1 && blocos.every((b) => mm(b.dx) === mm(blocos[0].dx) && mm(b.dz) === mm(blocos[0].dz))) {
+      blocos = [{ m: blocos[0].m, dx: blocos[0].dx, dz: blocos[0].dz, dy: blocos.reduce((a, b) => a + b.dy, 0) }];
+    }
+    for (const b of blocos) {
+      if (b.m === M.vidro) { vidros.vidro += b.dx * b.dy / 1e4; continue; }
+      if (b.m === M.espelho) { vidros.espelho += b.dx * b.dy / 1e4; continue; }
+      if (b.m !== M.corpo && b.m !== M.fundo && b.m !== M.frente) continue;
+      const d = [b.dx, b.dy, b.dz].sort((a, c) => c - a);
+      const esp = d[2];
+      if (b.m === M.fundo && esp > 0.4) continue;              // cava do puxador, não é chapa
+      if (d[1] < 2) continue;                                 // tiras pequenas não entram
+      const frente = b.m === M.frente;
+      const chapa = esp <= 0.4 ? 'fundo3' : frente ? 'frente' + mm(esp) : 'corpo' + mm(esp);
+      let nome = base;
+      if (ex.tipo === 'gaveta') nome = frente ? 'Frente de gaveta' : esp <= 0.4 ? 'Fundo de gaveta' : 'Caixa de gaveta';
+      else if (ex.tipo === 'porta') nome = 'Porta';
+      else if (/^Lateral/.test(base)) nome = 'Lateral';
+      const k = chapa + '|' + nome + '|' + mm(d[0]) + '|' + mm(d[1]);
+      const it = corte.get(k) || { chapa, nome, comp: mm(d[0]), larg: mm(d[1]), esp: mm(esp), qtd: 0, frente };
+      it.qtd++; corte.set(k, it);
+    }
+    if (ex.tipo === 'porta' && /^porta|basculante/.test(ex.mov || '')) {
+      const fr = p.blocos.find((b) => b.m === M.frente) || p.blocos.find((b) => b.m === M.vidro);
+      portas.push({ alt: fr ? fr.dy : 50, basc: ex.mov === 'basculante' });
+    }
+    if (ex.tipo === 'gaveta') {
+      const cx = p.blocos.filter((b) => b.m === M.corpo);
+      gavetas.push({ prof: cx.length ? Math.max(...cx.map((b) => b.dz)) : 40 });
+    }
+  }
+  const NOMES = { fundo3: 'Fundo 3 mm (HDF ou MDF)', corpo15: 'MDF 15 mm — corpo', corpo12: 'MDF 12 mm — caixas de gaveta', corpo25: 'MDF 25 mm — tampo', frente15: 'MDF 15 mm — frentes' };
+  const pecasCorte = [...corte.values()].sort((a, b) => a.chapa.localeCompare(b.chapa) || b.comp - a.comp);
+  const chapas = {};
+  for (const it of pecasCorte) {
+    const c = chapas[it.chapa] || (chapas[it.chapa] = { chave: it.chapa, nome: NOMES[it.chapa] || ('MDF ' + it.esp + ' mm' + (it.frente ? ' — frentes' : '')), espessura: it.esp, area: 0, fita: 0 });
+    c.area += it.qtd * it.comp * it.larg / 1e6;
+    // fita de borda (estimativa): frentes e tampo com as 4 bordas; peças do corpo com a borda da frente
+    if (it.chapa !== 'fundo3') c.fita += it.qtd * (it.frente || it.chapa === 'corpo25' ? 2 * (it.comp + it.larg) : it.comp) / 1000;
+  }
+  const doBas = (alt) => (alt > 160 ? 4 : alt > 90 ? 3 : 2);
+  const corredica = (p) => [25, 30, 35, 40, 45, 50, 55].filter((c) => c <= p + 0.5).pop() || 25;
+  const ferragens = [];
+  const somaDob = portas.reduce((a, p) => a + doBas(p.alt), 0);
+  if (somaDob) ferragens.push({ chave: 'dobradica', nome: 'Dobradiça de caneco 35 mm', qtd: somaDob, un: 'un' });
+  const nBasc = portas.filter((p) => p.basc).length;
+  if (nBasc) ferragens.push({ chave: 'pistao', nome: 'Pistão a gás (porta basculante)', qtd: nBasc * 2, un: 'un' });
+  const porMedida = {};
+  gavetas.forEach((g) => { const c = corredica(g.prof); porMedida[c] = (porMedida[c] || 0) + 1; });
+  Object.keys(porMedida).forEach((c) => ferragens.push({ chave: 'corredica', nome: 'Corrediça telescópica ' + c + ' cm', qtd: porMedida[c], un: 'par' }));
+  const frentes = portas.length + gavetas.length;
+  if (frentes && f.puxador.tipo !== 'nenhum' && f.puxador.tipo !== 'cava') {
+    ferragens.push({ chave: 'puxador', nome: 'Puxador — ' + ({ perfil: 'perfil de alumínio', barra: 'barra', botao: 'botão' }[f.puxador.tipo] || f.puxador.tipo), qtd: frentes, un: 'un' });
+  }
+  if (f.base.tipo === 'pes' || f.base.tipo === 'rodizios') {
+    const largura = f.largura, n = Math.max(1, Math.ceil((largura - 8) / 75));
+    ferragens.push({ chave: f.base.tipo === 'pes' ? 'pe' : 'rodizio', nome: f.base.tipo === 'pes' ? 'Pé (' + mmTxt(f.base.altura) + ')' : 'Rodízio', qtd: (n + 1) * 2, un: 'un' });
+  }
+  const outros = [];
+  if (vidros.vidro > 0.001) outros.push({ chave: 'vidro', nome: 'Vidro das portas', qtd: +vidros.vidro.toFixed(2), un: 'm²' });
+  if (vidros.espelho > 0.001) outros.push({ chave: 'espelho', nome: 'Espelho', qtd: +vidros.espelho.toFixed(2), un: 'm²' });
+  return { corte: pecasCorte, chapas: Object.values(chapas).map((c) => Object.assign(c, { area: +c.area.toFixed(2), fita: +c.fita.toFixed(1) })), ferragens, outros,
+    corpo: f.corpo.nome, material: f.material, medidas: { largura: f.largura, altura: f.altura, profundidade: f.profundidade } };
+}
+function mmTxt(cm) { return Math.round(cm * 10) / 10 + ' cm'; }

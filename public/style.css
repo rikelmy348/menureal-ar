@@ -1840,3 +1840,19 @@ details.prod summary::after { margin-left: 4px; }
 .auto-banner p { margin: 0 0 4px; }
 .rot-fotos > *, .campos > *, #criar-corpo > * { min-width: 0; }
 .rot-foto canvas, .contorno canvas { max-width: 100%; }
+/* Material e orçamento */
+@media (min-width: 820px) { dialog.folha--material { width: min(760px, 100vw); } }
+#mat-corpo { display: grid; gap: 16px; align-content: start; padding: 20px; }
+.tabela-rolar { overflow-x: auto; margin: 0 -4px; }
+.tabela-mat { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tabela-mat th, .tabela-mat td { padding: 8px 6px; border-bottom: 1px solid var(--linha); text-align: left; vertical-align: middle; }
+.tabela-mat th { font-size: 12.5px; font-weight: 600; color: var(--tinta-2); }
+.tabela-mat .num { text-align: right; white-space: nowrap; }
+.mat-preco { width: 92px; min-height: 36px; padding: 0 8px; border: 1px solid var(--linha-forte); border-radius: 8px; background: var(--superficie); text-align: right; font: inherit; }
+.mat-total { margin: 14px 0 0; display: grid; gap: 1px; background: var(--linha); border: 1px solid var(--linha); border-radius: 12px; overflow: hidden; }
+.mat-total div { display: flex; justify-content: space-between; padding: 10px 14px; background: var(--superficie); }
+.mat-total dt { color: var(--tinta-2); }
+.mat-total dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mat-total__venda { background: var(--tinta) !important; color: var(--fundo); }
+.mat-total__venda dt { color: color-mix(in srgb, var(--fundo) 70%, transparent); }
+.mat-total__venda dd { font-size: 18px; }
