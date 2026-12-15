@@ -5959,7 +5959,7 @@
         .then(function (a) { crSeguir(a, im); });
     }).catch(function (e) {
       cr.passo = 'metodo';
-      cr.erro = 'Não consegui analisar a foto sozinho (' + e.message + '). Escolha abaixo como montar; suas fotos continuam aqui.';
+      cr.erro = 'Não consegui analisar a foto sozinho. ' + e.message + ' Enquanto isso, escolha abaixo como montar; suas fotos continuam aqui.';
       renderCriar();
     });
   }

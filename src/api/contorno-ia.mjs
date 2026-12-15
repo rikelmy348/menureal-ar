@@ -79,7 +79,8 @@ O produto está de pé, visto de frente. Meça na FOTO, com precisão:
 Se o produto não for redondo, responda redondo=false e um perfil vazio.`;
 
 function erroApi(status) {
-  if (status === 401 || status === 403) return 'A chave da IA configurada na Cloudflare é inválida ou não tem permissão.';
+  if (status === 401) return 'A chave da IA (ANTHROPIC_API_KEY) na Cloudflare não é aceita pela Anthropic: está errada, foi apagada ou expirou (código 401).';
+  if (status === 403) return 'A chave da IA não tem permissão: confira o ANTHROPIC_WORKSPACE_ID e os modelos liberados nesse workspace da Anthropic (código 403).';
   if (status === 429) return 'Limite de uso da IA atingido. Aguarde um pouco ou confira o saldo da conta da Anthropic.';
   if (status === 400) return 'A IA recusou a imagem. Tente outra foto em JPG ou PNG.';
   return 'O serviço de IA está indisponível agora. Tente de novo em alguns minutos.';
