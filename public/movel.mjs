@@ -31,19 +31,25 @@ export function normalizarMovel(f) {
   const corpo = { nome: txt(f.corpo && f.corpo.nome, 40, 'Branco'), hex: hexOk(f.corpo && f.corpo.hex, '#EDECE8'), madeira: !!(f.corpo && f.corpo.madeira) };
   const puxador = { tipo: f.puxador && PUXADORES[f.puxador.tipo] ? f.puxador.tipo : 'perfil', hex: hexOk(f.puxador && f.puxador.hex, '#C4CAD2') };
   const vistos = {};
-  let cores = lista(f.cores).map((c) => ({ nome: txt(c && c.nome, 30), hex: hexOk(c && c.hex, ''), madeira: !!(c && c.madeira) }))
+  let cores = lista(f.cores).map((c) => ({ nome: txt(c && c.nome, 30), hex: hexOk(c && c.hex, ''), madeira: !!(c && c.madeira),
+    // opcional: a variação também troca a cor do corpo (ex.: "Cinamomo/Off white")
+    corpo: c && c.corpo && hexOk(c.corpo.hex, '') ? { hex: hexOk(c.corpo.hex, ''), madeira: !!c.corpo.madeira } : null }))
     .filter((c) => { const k = c.nome.toLowerCase(); if (!c.nome || !c.hex || vistos[k]) return false; vistos[k] = 1; return true; }).slice(0, 8);
   if (!cores.length) cores = [{ nome: 'Padrão', hex: '#8A8D90', madeira: false }];
   const secoes = lista(f.secoes).slice(0, 4).map((s) => ({
     altura: num(s && s.altura, 1, 300, 50),
     profundidade: num(s && s.profundidade, 0, 120, 0),   // 0 = a profundidade do móvel
     tampo: !!(s && s.tampo),
+    // portas de correr na frente da parte inteira; os itens das colunas ficam por dentro
+    correr: s && s.correr && Number(s.correr.folhas) >= 2 ? { folhas: Math.round(num(s.correr.folhas, 2, 4, 2)),
+      espelhos: lista(s.correr.espelhos).map((v) => Math.round(Number(v))).filter((v) => v >= 0 && v < 4) } : null,
     colunas: lista(s && s.colunas).slice(0, 8).map((c) => ({
       largura: num(c && c.largura, 1, 400, 40),
       itens: lista(c && c.itens).slice(0, 10).map((it) => ({
         tipo: it && TIPOS_ITEM[it.tipo] ? it.tipo : 'nicho',
         altura: num(it && it.altura, 1, 300, 30),
         prateleiras: Math.round(num(it && it.prateleiras, 0, 8, 0)),
+        cabideiro: !!(it && it.cabideiro),
         divisoes: Math.round(num(it && it.divisoes, 0, 6, 0)),
         dobradica: it && DOBRADICAS[it.dobradica] ? it.dobradica : 'auto'
       }))
@@ -60,9 +66,12 @@ export function normalizarMovel(f) {
 /** Resumo para a tela: quantas portas, gavetas e nichos. */
 export function resumoMovel(f) {
   const r = { portas: 0, gavetas: 0, nichos: 0 };
-  f.secoes.forEach((s) => s.colunas.forEach((c) => c.itens.forEach((it) => {
-    if (it.tipo === 'gaveta') r.gavetas++; else if (it.tipo === 'nicho') r.nichos++; else r.portas += /^portas/.test(it.tipo) ? 2 : 1;
-  })));
+  f.secoes.forEach((s) => {
+    if (s.correr) r.portas += s.correr.folhas;
+    s.colunas.forEach((c) => c.itens.forEach((it) => {
+      if (it.tipo === 'gaveta') r.gavetas++; else if (it.tipo === 'nicho' || s.correr) r.nichos++; else r.portas += /^portas/.test(it.tipo) ? 2 : 1;
+    }));
+  });
   return r;
 }
 
@@ -144,6 +153,7 @@ export async function montarMovel(fBruta) {
   bordas[0].y0 = y; y += E;
   const sec = f.secoes.map((s, i) => {
     const h = livre * s.altura / somaH, o = { s, y0: y, y1: y + h, P: s.profundidade ? Math.max(8, Math.min(Pmax, s.profundidade - 0.1 - FE - sal)) : Pmax };
+    if (s.correr) o.P = Math.max(8, D - 2 * FE - 1.4 - sal);   // dois trilhos na frente
     y += h; bordas[i + 1].y0 = y; y += bordas[i + 1].t;
     return o;
   });
@@ -254,7 +264,23 @@ export async function montarMovel(fBruta) {
         // prateleiras e divisões internas (nichos e atrás das portas)
         for (let m = 1; m <= it.prateleiras; m++) { const ys = fy.y0 + (fy.y1 - fy.y0) * m / (it.prateleiras + 1); nPrat++; caixa(peca('Prateleira ' + nPrat, 'prateleira', rotCorpo, { explodir: 'frente' }), M.corpo, cx0, cx1, ys - E / 2, ys + E / 2, 0.3, o.P - 0.5); }
         for (let m = 1; m <= it.divisoes; m++) { const xs = cx0 + w * m / (it.divisoes + 1); nDivisoria++; caixa(peca('Divisória ' + nDivisoria, 'divisoria', rotCorpo, { explodir: 'frente' }), M.corpo, xs - 0.6, xs + 0.6, fy.y0, fy.y1, 0.3, o.P - 0.5); }
-        if (it.tipo === 'nicho') { nNicho++; return; }
+        if (it.cabideiro) {   // tubo de alumínio a ~6 cm do topo do vão
+          const yc = fy.y1 - Math.min(6, (fy.y1 - fy.y0) * 0.15), zc = o.P * 0.5;
+          caixa(peca('Cabideiro', 'acessorio', 'Tubo oval de alumínio', { explodir: 'frente', desc: 'Cabideiro para cabides.' }), M.pes, cx0, cx1, yc - 1.2, yc + 1.2, zc - 0.8, zc + 0.8);
+        }
+        if (s.correr && it.tipo === 'gaveta') {   // gaveta interna (atrás das portas de correr)
+          const nome = 'Gaveta ' + (++nGaveta);
+          const p = peca(nome, 'gaveta', rotFrente, { mov: 'gaveta', explodir: 'frente', desc: 'Gaveta interna, atrás das portas de correr.' });
+          const gz1 = o.P - 0.5, gz0 = gz1 - FE, gy0 = fy.y0 + 0.3, gy1 = fy.y1 - 0.3;
+          caixa(p, M.frente, cx0 + 0.3, cx1 - 0.3, gy0, gy1, gz0, gz1, du += 37);
+          caixa(p, M.pux, (cx0 + cx1) / 2 - 6, (cx0 + cx1) / 2 + 6, gy1 - 1.4, gy1, gz1, gz1 + 0.4);
+          const bx0 = cx0 + 1.3, bx1 = cx1 - 1.3, by0 = fy.y0 + 1.5, by1 = Math.max(by0 + 5, fy.y1 - 2.5), bz0 = 2.5, bz1 = gz0 - 0.1;
+          caixa(p, M.corpo, bx0, bx0 + 1.2, by0, by1, bz0, bz1); caixa(p, M.corpo, bx1 - 1.2, bx1, by0, by1, bz0, bz1);
+          caixa(p, M.corpo, bx0 + 1.2, bx1 - 1.2, by0, by1, bz0, bz0 + 1.2); caixa(p, M.corpo, bx0 + 1.2, bx1 - 1.2, by0, by1, bz1 - 1.2, bz1);
+          caixa(p, M.corpo, bx0 + 1.2, bx1 - 1.2, by0, by0 + 0.3, bz0 + 1.2, bz1 - 1.2);
+          return;
+        }
+        if (it.tipo === 'nicho' || s.correr) { nNicho++; return; }
         // frentes
         const folhas = /^portas/.test(it.tipo) ? [[fx0 + g, (fx0 + fx1) / 2 - g, 'esquerda'], [(fx0 + fx1) / 2 + g, fx1 - g, 'direita']]
           : [[fx0 + g, fx1 - g, it.dobradica !== 'auto' ? it.dobradica : nc > 1 && ci === nc - 1 ? 'direita' : 'esquerda']];
@@ -282,6 +308,42 @@ export async function montarMovel(fBruta) {
         });
       });
     });
+  });
+  // ---- portas de correr: folhas na frente de toda a parte, em dois trilhos, com espelho onde pedido
+  sec.forEach((o, si) => {
+    const c = o.s.correr; if (!c) return;
+    const n = c.folhas, sobre = 2.5;                                   // sobreposição entre folhas
+    const ya = (si === 0 ? yb : bordas[si].tipo === 'tampo' ? o.y0 : o.y0 - E), yz = bordas[si + 1].tipo === 'topo' ? o.y1 + E : bordas[si + 1].tipo === 'tampo' ? o.y1 : o.y1 + E / 2;
+    const trilhos = peca('Trilhos', 'acessorio', 'Trilho de alumínio (superior e inferior)', { explodir: 'frente', desc: 'Trilhos das portas de correr.' });
+    caixa(trilhos, M.corpo, XL + E, XR - E, ya + 0.1, ya + 1.0, o.P + 0.2, o.P + 2 * FE + 1.2);
+    caixa(trilhos, M.corpo, XL + E, XR - E, yz - 1.0, yz - 0.1, o.P + 0.2, o.P + 2 * FE + 1.2);
+    const larg = (XR - XL + sobre * (n - 1)) / n;
+    for (let k = 0; k < n; k++) {
+      const a = XL + k * (larg - sobre), b = a + larg;
+      const frente = k % 2 === 0;                                          // folhas alternam os trilhos (da frente e de trás)
+      const z0 = o.P + 0.6 + (frente ? FE + 0.4 : 0), z1 = z0 + FE;
+      const esp = c.espelhos.includes(k);
+      const lado = k === 0 ? 'direita' : k === n - 1 ? 'esquerda' : 'auto';
+      const p = peca('Porta de correr ' + (++nPorta), 'porta', esp ? 'Espelho com perfil de alumínio' : rotFrente, {
+        mov: k < n / 2 ? 'correr_dir' : 'correr_esq', explodir: 'frente', correr: true,
+        desc: esp ? 'Porta de correr com espelho.' : 'Porta de correr.' });
+      const y0 = ya + 1.1, y1 = yz - 1.1;
+      du += 37;
+      if (esp) {
+        caixa(p, M.pes, a, a + 1.2, y0, y1, z0, z1); caixa(p, M.pes, b - 1.2, b, y0, y1, z0, z1);
+        caixa(p, M.pes, a + 1.2, b - 1.2, y0, y0 + 1.2, z0, z1); caixa(p, M.pes, a + 1.2, b - 1.2, y1 - 1.2, y1, z0, z1);
+        caixa(p, M.fundo, a + 1.2, b - 1.2, y0 + 1.2, y1 - 1.2, z0, z0 + 0.6);
+        caixa(p, M.espelho, a + 1.2, b - 1.2, y0 + 1.2, y1 - 1.2, z1 - 0.4, z1);
+      } else {
+        caixa(p, M.frente, a, b, y0, y1, z0, z1, du);
+        if (lado !== 'auto' && f.puxador.tipo === 'barra') {   // porta de correr: barra vertical longa perto da borda de fora
+          const L = Math.min(80, (y1 - y0) * 0.36), yc = Math.min(y1 - L / 2 - 10, Math.max(y0 + L / 2 + 10, 105));
+          const xc = lado === 'direita' ? a + 4.5 : b - 4.5;
+          caixa(p, M.pux, xc - 0.7, xc + 0.7, yc - L / 2, yc + L / 2, z1 + 1.4, z1 + 2.6);
+          caixa(p, M.pux, xc - 0.5, xc + 0.5, yc - L / 2 + 2, yc - L / 2 + 3, z1, z1 + 1.4); caixa(p, M.pux, xc - 0.5, xc + 0.5, yc + L / 2 - 3, yc + L / 2 - 2, z1, z1 + 1.4);
+        } else if (lado !== 'auto') puxador(p, a, b, y0, y1, z0, z1, false, false, lado);
+      }
+    }
   });
   function puxador(p, a, b, y0, y1, z0, z1, gav, basc, lado) {
     const t = f.puxador.tipo, alto = (y0 + y1) / 2 > 110, livre = lado === 'direita' ? 'esq' : 'dir';
@@ -325,7 +387,7 @@ export async function montarMovel(fBruta) {
   };
   const meshes = [], nodes = [], dz = -D / 2;
   const mmn = [Infinity, Infinity, Infinity], mmx = [-Infinity, -Infinity, -Infinity];
-  const nVar = f.cores.length;
+  const nVar = f.cores.length, corpoVar = f.cores.some((c) => c.corpo);
   pecas.forEach((p, pi) => {
     const base = 'peca_' + pi;
     for (const [m, q] of p.partes) {
@@ -336,6 +398,8 @@ export async function montarMovel(fBruta) {
       const prim = { attributes: { POSITION: add(pos, 5126, 'VEC3', 34962, true), NORMAL: add(new Float32Array(q.nor), 5126, 'VEC3', 34962), TEXCOORD_0: add(new Float32Array(q.uv), 5126, 'VEC2', 34962) },
         indices: add(nv > 65535 ? new Uint32Array(q.idx) : new Uint16Array(q.idx), nv > 65535 ? 5125 : 5123, 'SCALAR', 34963), material: m };
       if (m === M.frente && nVar > 1) prim.extensions = { KHR_materials_variants: { mappings: f.cores.map((c, i) => ({ material: M.frente + i, variants: [i] })) } };
+      if (m === M.fundo && nVar > 1 && corpoVar) prim.extensions = { KHR_materials_variants: { mappings: f.cores.map((c, i) => ({ material: c.corpo ? M.frente + 2 * nVar + i : M.fundo, variants: [i] })) } };
+      if (m === M.corpo && nVar > 1 && corpoVar) prim.extensions = { KHR_materials_variants: { mappings: f.cores.map((c, i) => ({ material: c.corpo ? M.frente + nVar + i : M.corpo, variants: [i] })) } };
       meshes.push({ primitives: [prim] });
       nodes.push({ name: base + '_' + m, mesh: meshes.length - 1, extras: { menureal: p.ex } });
     }
@@ -343,7 +407,7 @@ export async function montarMovel(fBruta) {
   // materiais (texturas de madeira quando a cor é madeirada)
   const lin = (hex) => rgbDe(hex).map((v) => +Math.pow(v / 255, 2.2).toFixed(4)).concat(1);
   const escurecer = (hex, k) => '#' + rgbDe(hex).map((v) => Math.round(v * k).toString(16).padStart(2, '0')).join('');
-  const madeiras = f.cores.filter((c) => c.madeira).length + (f.corpo.madeira ? 1 : 0), ntex = madeiras <= 2 ? 1024 : 512;
+  const madeiras = f.cores.filter((c) => c.madeira).length + f.cores.filter((c) => c.corpo && c.corpo.madeira).length + (f.corpo.madeira ? 1 : 0), ntex = madeiras <= 2 ? 1024 : 512;
   const imagens = [], texturas = [];
   async function tex(hex, seed) {
     const bytes = await canvasJpeg(texturaMadeira(hex, seed, ntex));
@@ -366,6 +430,15 @@ export async function montarMovel(fBruta) {
   ];
   materiais[4].pbrMetallicRoughness.baseColorFactor[3] = 0.32;
   for (let i = 0; i < f.cores.length; i++) { const c = f.cores[i]; materiais.push(await mat('Frente ' + c.nome, c.madeira ? c.hex : c.hex, c.madeira ? 0.5 : 0.42, 0, c.madeira, 11 + i * 10)); }
+  // corpo de cada variação (só quando alguma variação troca o corpo): índices M.frente + nVar + i
+  if (corpoVar) for (let i = 0; i < f.cores.length; i++) {
+    const cc = f.cores[i].corpo || f.corpo;
+    materiais.push(await mat('Corpo ' + f.cores[i].nome, cc.madeira ? cc.hex : escurecer(cc.hex, 0.95), cc.madeira ? 0.55 : 0.62, 0, cc.madeira, 5 + i * 10));
+  }
+  if (corpoVar) for (let i = 0; i < f.cores.length; i++) {   // fundo de cada variação: M.frente + 2·nVar + i
+    const cc = f.cores[i].corpo || f.corpo;
+    materiais.push(await mat('Fundo ' + f.cores[i].nome, escurecer(cc.hex, cc.madeira ? 0.8 : 0.86), 0.7, 0, false, 0));
+  }
   const bin = new Uint8Array((tam + 3) & ~3);
   for (const [o, b] of partesBin) bin.set(b, o);
   const json = {
@@ -419,6 +492,12 @@ function listaMaterial(f, pecas, M) {
     if (/^Lateral/.test(base) && blocos.length > 1 && blocos.every((b) => mm(b.dx) === mm(blocos[0].dx) && mm(b.dz) === mm(blocos[0].dz))) {
       blocos = [{ m: blocos[0].m, dx: blocos[0].dx, dz: blocos[0].dz, dy: blocos.reduce((a, b) => a + b.dy, 0) }];
     }
+    if (ex.nome === 'Trilhos') continue;                         // alumínio: vai nas ferragens
+    if (ex.nome === 'Rodapé' && blocos.length) {                  // rodapé: régua da frente e de trás, em MDF 15 mm
+      const b = blocos[0], it = { chapa: 'corpo15', nome: 'Rodapé', comp: mm(b.dx), larg: mm(b.dy), esp: 15, qtd: 2, frente: false };
+      corte.set('rodape', it);
+      continue;
+    }
     for (const b of blocos) {
       if (b.m === M.vidro) { vidros.vidro += b.dx * b.dy / 1e4; continue; }
       if (b.m === M.espelho) { vidros.espelho += b.dx * b.dy / 1e4; continue; }
@@ -433,10 +512,14 @@ function listaMaterial(f, pecas, M) {
       if (ex.tipo === 'gaveta') nome = frente ? 'Frente de gaveta' : esp <= 0.4 ? 'Fundo de gaveta' : 'Caixa de gaveta';
       else if (ex.tipo === 'porta') nome = 'Porta';
       else if (/^Lateral/.test(base)) nome = 'Lateral';
-      const k = chapa + '|' + nome + '|' + mm(d[0]) + '|' + mm(d[1]);
-      const it = corte.get(k) || { chapa, nome, comp: mm(d[0]), larg: mm(d[1]), esp: mm(esp), qtd: 0, frente };
-      it.qtd++; corte.set(k, it);
+      // fundo maior que uma chapa: vai em duas partes
+      let c0 = mm(d[0]), c1 = mm(d[1]), q = 1;
+      if (chapa === 'fundo3' && c1 > 1830) { c0 = Math.round(c0 / 2); q = 2; if (c0 < c1) { const t = c0; c0 = c1; c1 = t; } }
+      const k = chapa + '|' + nome + '|' + c0 + '|' + c1;
+      const it = corte.get(k) || { chapa, nome: q > 1 ? nome + ' (em 2 partes)' : nome, comp: c0, larg: c1, esp: mm(esp), qtd: 0, frente };
+      it.qtd += q; corte.set(k, it);
     }
+    if (ex.correr) { portas.push({ correr: true, esp: !p.blocos.some((b) => b.m === M.frente), pux: p.blocos.some((b) => b.m === M.pux) }); continue; }
     if (ex.tipo === 'porta' && /^porta|basculante/.test(ex.mov || '')) {
       const fr = p.blocos.find((b) => b.m === M.frente) || p.blocos.find((b) => b.m === M.vidro);
       portas.push({ alt: fr ? fr.dy : 50, basc: ex.mov === 'basculante' });
@@ -447,10 +530,12 @@ function listaMaterial(f, pecas, M) {
     }
   }
   const NOMES = { fundo3: 'Fundo 3 mm (HDF ou MDF)', corpo15: 'MDF 15 mm — corpo', corpo12: 'MDF 12 mm — caixas de gaveta', corpo25: 'MDF 25 mm — tampo', frente15: 'MDF 15 mm — frentes' };
+  const chapaBase = /mdp/i.test(f.material || '') ? 'MDP' : 'MDF';
+  if (chapaBase !== 'MDF') Object.keys(NOMES).forEach((k) => { if (k !== 'fundo3') NOMES[k] = NOMES[k].replace(/^MDF/, chapaBase); });
   const pecasCorte = [...corte.values()].sort((a, b) => a.chapa.localeCompare(b.chapa) || b.comp - a.comp);
   const chapas = {};
   for (const it of pecasCorte) {
-    const c = chapas[it.chapa] || (chapas[it.chapa] = { chave: it.chapa, nome: NOMES[it.chapa] || ('MDF ' + it.esp + ' mm' + (it.frente ? ' — frentes' : '')), espessura: it.esp, area: 0, fita: 0 });
+    const c = chapas[it.chapa] || (chapas[it.chapa] = { chave: it.chapa, nome: NOMES[it.chapa] || (chapaBase + ' ' + it.esp + ' mm' + (it.frente ? ' — frentes' : '')), espessura: it.esp, area: 0, fita: 0 });
     c.area += it.qtd * it.comp * it.larg / 1e6;
     // fita de borda (estimativa): frentes e tampo com as 4 bordas; peças do corpo com a borda da frente
     if (it.chapa !== 'fundo3') c.fita += it.qtd * (it.frente || it.chapa === 'corpo25' ? 2 * (it.comp + it.larg) : it.comp) / 1000;
@@ -458,14 +543,21 @@ function listaMaterial(f, pecas, M) {
   const doBas = (alt) => (alt > 160 ? 4 : alt > 90 ? 3 : 2);
   const corredica = (p) => [25, 30, 35, 40, 45, 50, 55].filter((c) => c <= p + 0.5).pop() || 25;
   const ferragens = [];
-  const somaDob = portas.reduce((a, p) => a + doBas(p.alt), 0);
+  const somaDob = portas.filter((p) => !p.correr).reduce((a, p) => a + doBas(p.alt), 0);
+  const nCorrer = portas.filter((p) => p.correr).length;
+  if (nCorrer) {
+    ferragens.push({ chave: 'kitcorrer', nome: 'Kit de roldanas para porta de correr', qtd: nCorrer, un: 'un' });
+    ferragens.push({ chave: 'trilho', nome: 'Trilho de alumínio (superior + inferior)', qtd: +(2 * (f.largura - 3) / 100).toFixed(2), un: 'm' });
+  }
+  const cab = pecas.filter((p) => p.ex.nome === 'Cabideiro').reduce((a, p) => a + p.blocos.reduce((s2, b) => s2 + b.dx, 0), 0);
+  if (cab) ferragens.push({ chave: 'cabideiro', nome: 'Tubo cabideiro de alumínio', qtd: +(cab / 100).toFixed(2), un: 'm' });
   if (somaDob) ferragens.push({ chave: 'dobradica', nome: 'Dobradiça de caneco 35 mm', qtd: somaDob, un: 'un' });
   const nBasc = portas.filter((p) => p.basc).length;
   if (nBasc) ferragens.push({ chave: 'pistao', nome: 'Pistão a gás (porta basculante)', qtd: nBasc * 2, un: 'un' });
   const porMedida = {};
   gavetas.forEach((g) => { const c = corredica(g.prof); porMedida[c] = (porMedida[c] || 0) + 1; });
   Object.keys(porMedida).forEach((c) => ferragens.push({ chave: 'corredica', nome: 'Corrediça telescópica ' + c + ' cm', qtd: porMedida[c], un: 'par' }));
-  const frentes = portas.length + gavetas.length;
+  const frentes = portas.filter((p) => !p.correr || p.pux).length + gavetas.length;
   if (frentes && f.puxador.tipo !== 'nenhum' && f.puxador.tipo !== 'cava') {
     ferragens.push({ chave: 'puxador', nome: 'Puxador — ' + ({ perfil: 'perfil de alumínio', barra: 'barra', botao: 'botão' }[f.puxador.tipo] || f.puxador.tipo), qtd: frentes, un: 'un' });
   }

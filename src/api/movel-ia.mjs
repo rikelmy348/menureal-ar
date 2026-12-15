@@ -29,7 +29,11 @@ const ESQUEMA = {
     base: { type: 'object', properties: { tipo: { type: 'string', enum: k(BASES) }, altura: { type: 'number', description: 'cm (pés, rodapé ou rodízios); 0 se direto no chão' } }, required: ['tipo', 'altura'], additionalProperties: false },
     corpo: COR,
     puxador: { type: 'object', properties: { tipo: { type: 'string', enum: k(PUXADORES) }, hex: { type: 'string' } }, required: ['tipo', 'hex'], additionalProperties: false },
-    cores: { type: 'array', items: COR, description: 'cores das portas e gavetas; a primeira é a da foto principal' },
+    cores: { type: 'array', description: 'cores das portas e gavetas; a primeira é a da foto principal',
+      items: { type: 'object', properties: Object.assign({}, COR.properties, {
+        corpo_hex: { type: 'string', description: 'se nesta opção de cor a CAIXA (corpo) também muda, a cor do corpo em #RRGGBB; vazio se o corpo é o mesmo' },
+        corpo_madeira: { type: 'boolean', description: 'true se o corpo desta opção é madeirado' } }),
+        required: ['nome', 'hex', 'madeira', 'corpo_hex', 'corpo_madeira'], additionalProperties: false } },
     secoes: {
       type: 'array',
       description: 'partes do móvel, de BAIXO para CIMA',
@@ -39,6 +43,8 @@ const ESQUEMA = {
           altura: { type: 'number', description: 'cm (proporção da parte)' },
           profundidade: { type: 'number', description: 'cm; 0 = a mesma do móvel' },
           tampo: { type: 'boolean', description: 'true se em cima desta parte há um tampo que sobra para os lados/frente (balcão)' },
+          portas_correr: { type: 'integer', description: 'número de portas de CORRER na frente desta parte inteira (2, 3 ou 4); 0 se não tem porta de correr' },
+          espelhos_correr: { type: 'array', items: { type: 'integer' }, description: 'quais portas de correr têm espelho, contando da esquerda a partir de 0 (ex.: [1] = a do meio de 3)' },
           colunas: {
             type: 'array',
             description: 'colunas da ESQUERDA para a DIREITA',
@@ -56,9 +62,10 @@ const ESQUEMA = {
                       altura: { type: 'number', description: 'cm (proporção)' },
                       prateleiras: { type: 'integer', description: 'prateleiras dentro (só as que aparecem)' },
                       divisoes: { type: 'integer', description: 'divisões verticais dentro de um nicho (ex.: nichos pequenos lado a lado)' },
-                      dobradica: { type: 'string', enum: k(DOBRADICAS) }
+                      dobradica: { type: 'string', enum: k(DOBRADICAS) },
+                      cabideiro: { type: 'boolean', description: 'true se há cabideiro (tubo para cabides) neste vão' }
                     },
-                    required: ['tipo', 'altura', 'prateleiras', 'divisoes', 'dobradica'], additionalProperties: false
+                    required: ['tipo', 'altura', 'prateleiras', 'divisoes', 'dobradica', 'cabideiro'], additionalProperties: false
                   }
                 }
               },
@@ -66,7 +73,7 @@ const ESQUEMA = {
             }
           }
         },
-        required: ['altura', 'profundidade', 'tampo', 'colunas'], additionalProperties: false
+        required: ['altura', 'profundidade', 'tampo', 'portas_correr', 'espelhos_correr', 'colunas'], additionalProperties: false
       }
     },
     observacoes: { type: 'string', description: 'O que foi suposto e o que o lojista deve conferir. Curto, em tópicos com "• ".' }
@@ -85,6 +92,8 @@ Como a ficha descreve o móvel:
 - Tipos de item: porta (1 porta), portas (2 portas lado a lado na mesma coluna), porta_vidro, portas_vidro, espelho (porta com espelho), basculante (porta que abre para cima), gaveta (uma gaveta por item; 4 gavetas = 4 itens), nicho (vão aberto).
 - "prateleiras": prateleiras dentro do item. Em nicho, conte as que aparecem. Atrás de porta, só se houver foto do móvel aberto ou sem portas; se não, 0.
 - "divisoes": divisórias verticais dentro de um nicho (ex.: 3 nichos pequenos lado a lado = 2 divisões).
+- PORTAS DE CORRER (guarda-roupa de correr): em "portas_correr" diga quantas folhas cobrem a frente da parte (2, 3 ou 4) e em "espelhos_correr" quais têm espelho (0 = a da esquerda). Nesse caso os itens das colunas descrevem o INTERIOR (use a foto do móvel aberto, se houver): nicho para vãos e maleiros, gaveta para gavetas internas, "cabideiro": true nos vãos com cabideiro. Sem foto do interior, use o padrão: colunas laterais com 2 gavetas embaixo, vão com cabideiro e maleiro em cima.
+- Se o anúncio mostra opções de cor em que a caixa também muda (ex.: "Cinamomo/Off white": corpo amadeirado e portas off white), preencha corpo_hex e corpo_madeira nessa cor.
 - "dobradica": lado da dobradiça de uma porta só, se der para ver; senão "auto". Em "portas" use "auto".
 - Larguras das colunas e alturas das seções e dos itens são em cm, mas valem como proporção: o 3D ajusta para fechar as medidas totais. Meça na foto de frente.
 - Base: "pes" (pés aparentes), "rodape" (base fechada recuada), "rodizios" (rodinhas) ou "nenhuma". Altura da base em cm.
@@ -174,6 +183,8 @@ export default async function movelIa(req, env) {
   if (!bruto.movel_de_caixa || !Array.isArray(bruto.secoes) || !bruto.secoes.length) {
     return json({ ficha: null, aviso: String(bruto.observacoes || '').slice(0, 600) || 'Esse móvel não é de caixa (armário, cômoda, rack…). Para sofá, poltrona ou mesa, use “Criar com fotos”.' });
   }
+  bruto.cores = (bruto.cores || []).map((c) => Object.assign({}, c, { corpo: /^#[0-9a-f]{6}$/i.test(c.corpo_hex || '') ? { hex: c.corpo_hex, madeira: !!c.corpo_madeira } : null }));
+  bruto.secoes.forEach((s) => { s.correr = s.portas_correr >= 2 ? { folhas: s.portas_correr, espelhos: s.espelhos_correr || [] } : null; });
   if (temMedidas) { bruto.largura = medidas[0]; bruto.altura = medidas[1]; bruto.profundidade = medidas[2]; bruto.medidas_na_imagem = true; }
   return json({ ficha: normalizarMovel(bruto), medidasNaImagem: !!bruto.medidas_na_imagem });
 }

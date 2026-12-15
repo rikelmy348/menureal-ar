@@ -162,7 +162,7 @@
   ];
   var TIPOS_PECA = { porta: 'Porta', gaveta: 'Gaveta', prateleira: 'Prateleira', lateral: 'Lateral', divisoria: 'Divisória', fundo: 'Fundo', tampo: 'Tampo', estrutura: 'Estrutura',
     puxador: 'Puxador', rodape: 'Rodapé', eletro: 'Eletrodoméstico', acessorio: 'Acessório', painel: 'Painel', led: 'Iluminação', frente: 'Frente', ferragem: 'Ferragem', estofado: 'Estofado', outra: 'Outra peça' };
-  var MOV_PECA = { '': 'Não se mexe', porta_esq: 'Porta: dobradiça à esquerda', porta_dir: 'Porta: dobradiça à direita', basculante: 'Porta basculante (abre para cima)', gaveta: 'Gaveta (corre para a frente)' };
+  var MOV_PECA = { '': 'Não se mexe', porta_esq: 'Porta: dobradiça à esquerda', porta_dir: 'Porta: dobradiça à direita', basculante: 'Porta basculante (abre para cima)', gaveta: 'Gaveta (corre para a frente)', correr_esq: 'Porta de correr (para a esquerda)', correr_dir: 'Porta de correr (para a direita)' };
   var EXPLODIR_PECA = { '': 'Fica no lugar', auto: 'Para fora (automático)', frente: 'Para a frente', tras: 'Para trás', esquerda: 'Para a esquerda', direita: 'Para a direita', cima: 'Para cima', baixo: 'Para baixo' };
   function lerPecas(l) {
     var vistos = {};
@@ -3627,6 +3627,8 @@
           return '<div class="movel-cor"><input data-mf="cores.' + i + '.nome" maxlength="30" aria-label="Nome da cor" value="' + esc(c.nome) + '">' +
             '<input type="color" data-mf="cores.' + i + '.hex" aria-label="Tom da cor ' + esc(c.nome) + '" value="' + esc(c.hex.toLowerCase()) + '">' +
             '<label class="checar"><input type="checkbox" data-mf="cores.' + i + '.madeira"' + (c.madeira ? ' checked' : '') + '> Madeirado</label>' +
+            '<label class="checar"><input type="checkbox" data-mcorpo="' + i + '"' + (c.corpo ? ' checked' : '') + '> Corpo em outra cor</label>' +
+            (c.corpo ? '<input type="color" data-mcorpohex="' + i + '" aria-label="Cor do corpo nesta opção" value="' + esc(c.corpo.hex.toLowerCase()) + '"><label class="checar"><input type="checkbox" data-mcorpomad="' + i + '"' + (c.corpo.madeira ? ' checked' : '') + '> Corpo madeirado</label>' : '') +
             (f.cores.length > 1 ? '<button type="button" class="btn-mini btn-mini--rem" data-mi-acao="rem-cor" data-p="' + i + '" aria-label="Tirar a cor ' + esc(c.nome) + '">✕</button>' : '') + '</div>';
         }).join('') +
         (f.cores.length < 8 ? '<button class="btn btn--contorno btn--p" type="button" data-mi-acao="add-cor">' + ICONES.mais + 'Cor</button>' : '') +
@@ -3649,6 +3651,13 @@
         campo('Profundidade (cm, 0 = igual)', '<input type="number" inputmode="decimal" min="0" max="120" step="0.5" data-mf="' + p + '.profundidade" value="' + s.profundidade + '">') +
         '<label class="checar movel-madeira"><input type="checkbox" data-mf="' + p + '.tampo"' + (s.tampo ? ' checked' : '') + '> Tampo em cima</label>' +
       '</div>' +
+      '<div class="campos campos--3">' +
+        campo('Portas de correr', '<select data-mcorrer="' + i + '"><option value="0"' + (!s.correr ? ' selected' : '') + '>Não</option>' + [2, 3, 4].map(function (n) { return '<option value="' + n + '"' + (s.correr && s.correr.folhas === n ? ' selected' : '') + '>' + n + ' folhas</option>'; }).join('') + '</select>') +
+        (s.correr ? '<div class="campo"><span>Espelho nas folhas</span><div class="linha-acoes">' + Array.from({ length: s.correr.folhas }, function (_, k) {
+          return '<label class="checar"><input type="checkbox" data-mespelho="' + i + '.' + k + '"' + (s.correr.espelhos.indexOf(k) >= 0 ? ' checked' : '') + '> ' + (k + 1) + 'ª</label>';
+        }).join('') + '</div></div>' : '') +
+      '</div>' +
+      (s.correr ? '<p class="mini">Com portas de correr, os itens abaixo são o interior: nichos, gavetas internas e cabideiros.</p>' : '') +
       '<p class="plan-sub">Colunas, da esquerda para a direita</p><ol class="movel-cols">' +
       s.colunas.map(function (c, j) {
         var pc = p + '.colunas.' + j;
@@ -3663,6 +3672,7 @@
               (it.tipo !== 'gaveta' ? '<label>Prat. <input type="number" min="0" max="8" data-mf="' + pi + '.prateleiras" value="' + it.prateleiras + '"></label>' : '') +
               (it.tipo === 'nicho' ? '<label>Div. <input type="number" min="0" max="6" data-mf="' + pi + '.divisoes" value="' + it.divisoes + '"></label>' : '') +
               (porta ? '<label>Dobradiça <select data-mf="' + pi + '.dobradica">' + opc(M.DOBRADICAS, it.dobradica) + '</select></label>' : '') +
+              (it.tipo !== 'gaveta' ? '<label class="checar"><input type="checkbox" data-mf="' + pi + '.cabideiro"' + (it.cabideiro ? ' checked' : '') + '> Cabideiro</label>' : '') +
               (c.itens.length > 1 ? '<button type="button" class="btn-mini btn-mini--rem" data-mi-acao="rem-item" data-p="' + i + '.' + j + '.' + k + '" aria-label="Remover">✕</button>' : '') + '</li>';
           }).join('') + '</ol>' +
           '<button class="btn btn--fantasma btn--p" type="button" data-mi-acao="add-item" data-p="' + i + '.' + j + '">' + ICONES.mais + 'Item em cima</button></li>';
@@ -3751,6 +3761,15 @@
       return;
     }
     if (e.target.matches('[data-mf]') && movelIA.ficha) lerCampoMovel(e.target, e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.type === 'number');
+    if (movelIA && movelIA.ficha && e.target.closest('#dlg-movel')) {
+      var fm = movelIA.ficha, mudou = false, t = e.target;
+      if (t.matches('[data-mcorrer]')) { var sc = fm.secoes[+t.getAttribute('data-mcorrer')], nf = +t.value; sc.correr = nf >= 2 ? { folhas: nf, espelhos: sc.correr ? sc.correr.espelhos.filter(function (k) { return k < nf; }) : [] } : null; mudou = true; }
+      if (t.matches('[data-mespelho]')) { var pe = t.getAttribute('data-mespelho').split('.').map(Number), cs = fm.secoes[pe[0]].correr; cs.espelhos = cs.espelhos.filter(function (k) { return k !== pe[1]; }); if (t.checked) cs.espelhos.push(pe[1]); mudou = true; }
+      if (t.matches('[data-mcorpo]')) { var cc = fm.cores[+t.getAttribute('data-mcorpo')]; cc.corpo = t.checked ? { hex: fm.corpo.hex, madeira: fm.corpo.madeira } : null; mudou = true; }
+      if (t.matches('[data-mcorpohex]')) { fm.cores[+t.getAttribute('data-mcorpohex')].corpo.hex = t.value; mudou = true; }
+      if (t.matches('[data-mcorpomad]')) { fm.cores[+t.getAttribute('data-mcorpomad')].corpo.madeira = t.checked; mudou = true; }
+      if (mudou) { movelIA.ficha = movelIA.M.normalizarMovel(fm); renderMovelIA(); gerarPreviaMovel(); }
+    }
   });
   document.addEventListener('input', function (e) {
     if (!movelIA || !movelIA.ficha || !e.target.closest('#dlg-movel')) return;

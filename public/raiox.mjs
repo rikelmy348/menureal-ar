@@ -170,6 +170,7 @@ export async function criarRaioX(el, fonte, op = {}) {
       if (c.mov === 'porta_esq' || c.mov === 'porta_dir') { pivo.set(c.mov === 'porta_esq' ? cx.min.x : cx.max.x, 0, cx.max.z); mov = { tipo: 'porta', giro: c.mov === 'porta_esq' ? -1 : 1, eixo: 'y' }; }
       else if (c.mov === 'basculante') { pivo.set(0, cx.max.y, cx.max.z); mov = { tipo: 'porta', giro: -1, eixo: 'x' }; }
       else if (c.mov === 'gaveta') mov = { tipo: 'gaveta', vetor: new THREE.Vector3(0, 0, Math.max(sz.z, tam.z) * 0.7), eixo: 'y' };
+      else if (c.mov === 'correr_esq' || c.mov === 'correr_dir') mov = { tipo: 'correr', vetor: new THREE.Vector3((c.mov === 'correr_esq' ? -1 : 1) * sz.x * 0.92, 0, 0), eixo: 'y' };
       const g3 = new THREE.Group(); g3.position.copy(pivo); modelo.add(g3); g3.updateMatrixWorld(true);
       const explode = c.explodir === 'auto' ? ct.clone().sub(centroTudo).normalize().toArray() : DIRECOES[c.explodir] || [0, 0, 0];
       const pc = { id: c.id || 'g' + (k++), nome: c.nome, tipo: c.tipo, tipoNome: TIPOS_PECA[c.tipo] || 'Peça', grupo: '', desc: c.desc || '', material: c.material || '',
