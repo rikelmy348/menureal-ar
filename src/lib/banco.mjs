@@ -8,7 +8,7 @@ import { normalizarMovel } from '../../public/movel.mjs';
 import { erroComStatus } from './comum.mjs';
 
 export const DEMO = '_demo'; // linha da demonstração exibida na página inicial
-const VERSAO_ESQUEMA = 11; // 11: gerações 3D (histórico por loja) · 10: pagamentos da Kiwify · 9: pedidos de demonstração · 8: tipo do plano e uso do 3D por fotos · 7: eventos (números da loja) · 2: lojas.visual · 3: produtos.adicionais · 4: produtos.opcoes · 5: lojas.pedido · 6: plano, teste, código de recuperação, limites
+const VERSAO_ESQUEMA = 12; // 12: experiências interativas (página do produto) e uso da IA · 11: gerações 3D (histórico por loja) · 10: pagamentos da Kiwify · 9: pedidos de demonstração · 8: tipo do plano e uso do 3D por fotos · 7: eventos (números da loja) · 2: lojas.visual · 3: produtos.adicionais · 4: produtos.opcoes · 5: lojas.pedido · 6: plano, teste, código de recuperação, limites
 
 const ESQUEMA = [
   `CREATE TABLE IF NOT EXISTS lojas (
@@ -116,6 +116,30 @@ const ESQUEMA = [
      atualizada_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
    )`,
   'CREATE INDEX IF NOT EXISTS geracoes_por_loja ON geracoes (loja, criada_em)',
+  `CREATE TABLE IF NOT EXISTS experiencias (
+     codigo        TEXT PRIMARY KEY,                       -- endereço da página: /p/<codigo>
+     loja          TEXT NOT NULL REFERENCES lojas (slug) ON DELETE CASCADE,
+     produto       TEXT NOT NULL,                          -- id em produtos
+     situacao      TEXT NOT NULL DEFAULT 'rascunho',       -- rascunho | publicada | inativa
+     rascunho      TEXT NOT NULL DEFAULT '{}',             -- JSON: o que a loja está editando (ver public/assets/exp/conteudo.mjs)
+     base          TEXT NOT NULL DEFAULT '{}',             -- JSON: nome, preço, medidas… mudados e ainda não publicados
+     publicado     TEXT NOT NULL DEFAULT '',               -- JSON: o que o cliente vê
+     leitura       TEXT NOT NULL DEFAULT '',               -- JSON: última leitura das fotos pela IA (se o celular fechar no meio, ela não se perde)
+     versao        INTEGER NOT NULL DEFAULT 1,             -- sobe a cada gravação (evita que um aparelho apague o que o outro fez)
+     versao_no_ar  INTEGER NOT NULL DEFAULT 0,
+     criada_em     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+     atualizada_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+     publicada_em  TEXT NOT NULL DEFAULT '',
+     UNIQUE (loja, produto)
+   )`,
+  `CREATE TABLE IF NOT EXISTS uso_ia (
+     loja    TEXT NOT NULL,
+     mes     TEXT NOT NULL,          -- AAAA-MM (horário de Brasília)
+     n       INTEGER NOT NULL DEFAULT 0,
+     entrada INTEGER NOT NULL DEFAULT 0,   -- tokens, para o dono estimar o custo
+     saida   INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (loja, mes)
+   )`,
   `CREATE TABLE IF NOT EXISTS configuracao (
      chave TEXT PRIMARY KEY,
      valor TEXT NOT NULL
@@ -262,7 +286,11 @@ function limparBlocos(lista, img) {
 export async function lerCardapio(env, slug) {
   const l = await env.DB.prepare('SELECT * FROM lojas WHERE slug = ?').bind(slugBanco(slug)).first();
   if (!l) return null;
-  const { results } = await env.DB.prepare('SELECT * FROM produtos WHERE loja = ? ORDER BY posicao').bind(l.slug).all();
+  const [{ results }, { results: exps }] = await env.DB.batch([
+    env.DB.prepare('SELECT * FROM produtos WHERE loja = ? ORDER BY posicao').bind(l.slug),
+    env.DB.prepare("SELECT produto, codigo FROM experiencias WHERE loja = ? AND situacao = 'publicada'").bind(l.slug)
+  ]);
+  const pagina = new Map(exps.map((e) => [e.produto, e.codigo]));   // produtos com página interativa no ar: /p/<codigo>
   return {
     padaria: { nome: l.nome, slogan: l.slogan, abre: l.abre, fecha: l.fecha, dias: lerJson(l.dias, []), whatsapp: l.whatsapp, tipo: l.tipo,
       visual: limparVisual(lerJson(l.visual, {}), slug), pedido: limparPedido(lerJson(l.pedido, {})),
@@ -287,7 +315,8 @@ export async function lerCardapio(env, slug) {
       pecasDe: String(lerJson(p.opcoes, {}).pecasDe || ''),
       precoDe: reais(lerJson(p.opcoes, {}).precoDe, 1000000),
       galeria: lerJson(p.opcoes, {}).galeria || [],
-      acabamentos: String(lerJson(p.opcoes, {}).acabamentos || '')
+      acabamentos: String(lerJson(p.opcoes, {}).acabamentos || ''),
+      pagina: pagina.get(p.id) || ''
     })),
     atualizadoEm: l.atualizada_em
   };
@@ -338,11 +367,19 @@ export async function salvarCardapio(env, slug, dados, opcoes = {}) {
   if (opcoes.criarSeFaltar) {
     await env.DB.prepare('INSERT INTO lojas (slug, nome) VALUES (?, ?) ON CONFLICT (slug) DO NOTHING').bind(s, texto(p.nome, 60) || 'Loja').run();
   }
-  const lojaAtual = await env.DB.prepare('SELECT plano, plano_tipo, teste_ate FROM lojas WHERE slug = ?').bind(s).first();
+  const lojaAtual = await env.DB.prepare('SELECT plano, plano_tipo, teste_ate, atualizada_em FROM lojas WHERE slug = ?').bind(s).first();
   if (!lojaAtual) throw erroComStatus('Estabelecimento não encontrado.', 404);
   const maxProdutos = s === DEMO ? 500 : limiteProdutos(situacaoLoja(lojaAtual), lojaAtual.plano_tipo);
   if ((dados.produtos || []).length > maxProdutos) {
     throw erroComStatus('Seu plano permite até ' + maxProdutos + ' produtos. Remova alguns ou fale com a gente para aumentar o limite.', 403);
+  }
+
+  // Produto com página interativa que quem salvou não conhecia (foi criado no painel novo, em outra aba): fica como está.
+  const naLista = new Set((dados.produtos || []).map((x) => x && texto(x.id, 80)));
+  const manter = [];
+  if (lojaAtual.atualizada_em !== dados.atualizadoEm) {
+    const { results } = await env.DB.prepare('SELECT p.* FROM produtos p JOIN experiencias e ON e.loja = p.loja AND e.produto = p.id WHERE p.loja = ? ORDER BY p.posicao').bind(s).all();
+    manter.push(...results.filter((x) => !naLista.has(x.id)));
   }
 
   const comandos = [
@@ -372,6 +409,10 @@ export async function salvarCardapio(env, slug, dados, opcoes = {}) {
       texto(x.ingredientes, 600), JSON.stringify((Array.isArray(x.alergenos) ? x.alergenos : []).map((a) => texto(a, 40)).slice(0, 20)),
       JSON.stringify(tamanhos), JSON.stringify(limparAdicionais(x.adicionais)), JSON.stringify({ esgotado: x.esgotado === true, oculto: x.oculto === true, foto: fotoProduto(x.foto, s), versao: texto(x.versao, 30), pontos: limparPontos(x.pontos), pontosDe: texto(x.pontosDe, 300), precoDe: reais(x.precoDe, 1000000), galeria: limparGaleria(x.galeria, s), acabamentos: texto(x.acabamentos, 400), planejado: x.planejado && typeof x.planejado === 'object' ? normalizarFicha(x.planejado) : null, planejadoDe: texto(x.planejadoDe, 300), movel: x.movel && typeof x.movel === 'object' ? normalizarMovel(x.movel) : null, movelDe: texto(x.movelDe, 300), pecas: limparPecas(x.pecas), pecasDe: texto(x.pecasDe, 300) })));
   }
+  for (const x of manter) {
+    comandos.push(inserir.bind(s, x.id, pos++, x.nome, x.categoria, x.preco, x.descricao, x.largura_cm, x.profundidade_cm, x.altura_cm, x.modelo, x.ilustrativo, x.ingredientes, x.alergenos, x.tamanhos, x.adicionais, x.opcoes));
+  }
+  comandos.push(env.DB.prepare('DELETE FROM experiencias WHERE loja = ?1 AND produto NOT IN (SELECT id FROM produtos WHERE loja = ?1)').bind(s));   // produto excluído: a página sai junto
   await env.DB.batch(comandos); // transação: tudo ou nada
   return atual;
 }
@@ -683,6 +724,8 @@ export async function excluirLoja(env, slug) {
     env.DB.prepare('DELETE FROM eventos WHERE loja = ?').bind(slug),
     env.DB.prepare('DELETE FROM uso_3d WHERE loja = ?').bind(slug),
     env.DB.prepare('DELETE FROM geracoes WHERE loja = ?').bind(slug),
+    env.DB.prepare('DELETE FROM experiencias WHERE loja = ?').bind(slug),
+    env.DB.prepare('DELETE FROM uso_ia WHERE loja = ?').bind(slug),
     env.DB.prepare('DELETE FROM lojas WHERE slug = ?').bind(slug)
   ]);
   await gravarConfig(env, 'excluida:' + slug, Date.now());

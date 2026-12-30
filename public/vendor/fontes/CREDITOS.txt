@@ -6,3 +6,4 @@ playfair-display.woff2     Copyright 2017 The Playfair Display Project Authors (
 fredoka.woff2              Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
 lora.woff2                 Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), Reserved Font Name "Lora"
 inter.woff2, inter-ext.woff2 — Inter (The Inter Project Authors), SIL Open Font License 1.1 — via @fontsource-variable/inter 5.1.0
+bricolage-titulo.woff2 — a mesma Bricolage Grotesque num corte só (corpo óptico 64, peso 640, largura 84), para os títulos da página do produto carregarem rápido no celular

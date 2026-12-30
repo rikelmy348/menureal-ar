@@ -24,6 +24,8 @@ import modeloArquivo from './api/modelo-arquivo.mjs';
 import planejado from './api/planejado.mjs';
 import movelIa from './api/movel-ia.mjs';
 import contornoIa from './api/contorno-ia.mjs';
+import experiencias from './experiencias/rotas.mjs';
+import { paginaDoPainel, paginaDoProduto } from './experiencias/pagina.mjs';
 
 const ROTAS = {
   '/api/cardapio': cardapio,
@@ -105,18 +107,25 @@ export default {
     if (!env.DB) return;
     ctx.waitUntil(garantirEsquema(env).then(() => enviarResumos(env)).catch((e) => console.error('agendado', e)));
   },
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const { pathname } = new URL(req.url);
     if (!pathname.startsWith('/api/')) {
       // página inicial, /criar e /<loja>: HTML com a prévia do link; o resto são arquivos
-      const caminho = decodeURIComponent(pathname).replace(/^\/+|\/+$/g, '').toLowerCase();
-      if ((req.method === 'GET' || req.method === 'HEAD') && (caminho in PAGINAS_FIXAS || slugValido(caminho))) {
+      let caminho = pathname;
+      try { caminho = decodeURIComponent(pathname); } catch { /* endereço malformado: vale como veio */ }
+      caminho = caminho.replace(/^\/+|\/+$/g, '').toLowerCase();
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        if (caminho === 'painel') return paginaDoPainel(req, env);
+        if (caminho.startsWith('p/')) return paginaDoProduto(req, env, caminho.slice(2));      // página interativa de um produto
+      }
+      if ((req.method === 'GET' || req.method === 'HEAD') && (Object.hasOwn(PAGINAS_FIXAS, caminho) || slugValido(caminho))) {
         try { return await paginaComPrevia(req, env, caminho); } catch (e) { console.error('previa', e); }
       }
       return env.ASSETS.fetch(req);
     }
     try {
       if (pathname.startsWith('/api/arquivo/')) return await arquivo(req, env);
+      if (/^\/api\/experiencias(\/|$)/.test(pathname) && env.DB) { await garantirEsquema(env); return await experiencias(req, env, ctx); }
       const rota = ROTAS[pathname.replace(/\/+$/, '')];
       if (!rota) return json({ erro: 'Endereço não encontrado.' }, 404);
       if (rota === lerCardapio && req.method === 'GET') return await rota(req, env); // diagnóstico funciona mesmo sem banco

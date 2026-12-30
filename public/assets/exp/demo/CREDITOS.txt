@@ -1,0 +1,10 @@
+Fotos das páginas de demonstração (/p/demo-tenis, /p/demo-sofa, /p/demo-radio)
+São renders de estúdio feitos para o MenuReal a partir destes modelos 3D:
+
+tenis-*   MaterialsVariantsShoe   © 2021 Shopify, CC BY 4.0
+sofa-*    GlamVelvetSofa          © Wayfair, LLC (Eric Chadwick), CC BY 4.0
+radio-*   BoomBox                 Microsoft, CC0 1.0
+Origem: https://github.com/KhronosGroup/glTF-Sample-Assets
+Licença CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+Nomes, preços e textos dos produtos são fictícios e aparecem marcados como demonstração.
