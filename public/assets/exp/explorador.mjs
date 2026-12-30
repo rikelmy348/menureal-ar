@@ -97,7 +97,7 @@ export class Explorador {
       this.pos = mistura(v.posDe, v.para, e);
       if (this.trilho && !v.abertura) this.trilho.scrollLeft = this.pos * this.passo;
       onde = { de: v.deI, para: v.para, f: e };
-      if (t >= 1) { this.modo = 'regua'; this.voo = null; this.pos = v.para; if (this.trilho) { this.trilho.classList.remove('solta'); this.trilho.scrollLeft = this.pos * this.passo; } if (!v.abertura) this.assentar(v.para, v.pessoa); else this.raiz.classList.add('pronta'); }
+      if (t >= 1) { this.modo = 'regua'; this.voo = null; this.pos = v.para; if (this.trilho) { this.trilho.classList.remove('solta'); this.trilho.scrollLeft = this.pos * this.passo; } if (!v.abertura) this.assentar(v.para, v.pessoa); else { this.raiz.classList.add('pronta'); this.aoAbrir && this.aoAbrir(); } }
       else mais = true;
     } else if (this.modo === 'livre') {
       camadas = [{ foto: this.livre.foto, cam: this.livre.cam, alfa: 1 }];
@@ -112,7 +112,7 @@ export class Explorador {
       if (t < 1 && alvo) { alvo.cam = misturaCam(a.cam, alvo.cam, saida(t)); mais = true; } else this.ajuste = null;
     }
     this.camadas = camadas;
-    if (this.fita && this.pos > this.longe) { this.longe = this.pos; this.fita.style.setProperty('--ate', this.pos.toFixed(3)); }     // a fita fica dourada até onde a pessoa já foi
+    if (this.fita && this.pos > this.longe && !this.convite) { this.longe = this.pos; this.fita.style.setProperty('--ate', this.pos.toFixed(3)); }     // a fita fica dourada até onde a pessoa já foi
     this.pintar(camadas, onde, u);
     this.aoAndar(onde);
     if (mais) this.pedir();
@@ -174,6 +174,18 @@ export class Explorador {
     if (this.lista[i].foto !== dom.foto && !this.nivel[this.lista[i].foto]) this.carregar(this.lista[i].foto, 1);
     this.pedir();
   }
+  /** Convite: a régua anda um pouco e volta, uma vez, para mostrar que ela se mexe. */
+  convidar() {
+    if (this.reduz || !this.trilho || this.modo !== 'regua' || this.pos || this.lista.length < 2) return;
+    const t0 = performance.now(), eu = this.convite = {}; this.trilho.classList.add('solta');
+    const passo = (t) => {
+      if (this.convite !== eu || this.ligado.signal.aborted) return;
+      const k = prende((t - t0) / 1500, 0, 1); this.pos = k < 1 ? 0.13 * Math.sin(Math.PI * suave(k)) : 0;
+      this.trilho.scrollLeft = this.pos * this.passo; this.pedir();
+      if (k < 1) requestAnimationFrame(passo); else { this.convite = null; this.trilho.classList.remove('solta'); }
+    };
+    requestAnimationFrame(passo);
+  }
   passar(n) { this.irPara((this.modo === 'voo' ? this.voo.para : this.atual) + n); }
   /** O que está na tela agora (a foto mais visível e a câmera dela). */
   exibida() { const c = (this.camadas || []).reduce((a, b) => (!a || b.alfa > a.alfa ? b : a), null); return c ? { foto: c.foto, cam: c.cam } : this.camDe(this.atual); }
@@ -190,7 +202,7 @@ export class Explorador {
     if (this.modo === 'voo') { const e = this.exibida(); this.modo = 'regua'; this.voo = null; this.ajuste = { ...e, t0: performance.now(), dur: 320 }; if (this.trilho) this.trilho.classList.remove('solta'); this.raiz.classList.add('pronta'); }
   }
   rolou() {
-    if (this.modo === 'voo' || !this.trilho) return;
+    if (this.modo === 'voo' || !this.trilho || this.convite) return;
     const p = prende(this.trilho.scrollLeft / this.passo, 0, this.lista.length - 1);
     clearTimeout(this.quieto);
     this.quieto = setTimeout(() => { if (this.modo === 'regua' && !this.arrasto) { const i = Math.round(this.pos); if (Math.abs(this.pos - i) < 0.03) { this.pos = i; this.assentar(i, true); this.pedir(); } } }, 130);
@@ -292,7 +304,7 @@ export class Explorador {
     ouvir(q, 'dblclick', (e) => { if (e.target.closest('button, a, .tresd')) return; this.interrompeu(); const [x, y] = local(e); if (this.modo === 'livre') this.sairDoLivre(); else { const { s, max } = this.escala(); this.zoomEm(x, y, Math.min(2.2, max / s), true); } });
     ouvir(q, 'wheel', (e) => { if (!e.ctrlKey || e.target.closest('.tresd')) return; e.preventDefault(); this.interrompeu(); const [x, y] = local(e); this.zoomEm(x, y, Math.exp(-prende(e.deltaY, -60, 60) * 0.01)); clearTimeout(this.fimRoda); this.fimRoda = setTimeout(() => { if (this.modo === 'livre') { const { min, s } = this.escala(); if (s < min * 1.08) this.sairDoLivre(); } }, 220); }, { passive: false });
   }
-  interrompeu() { this.aoMexer && this.aoMexer(); }
+  interrompeu() { if (this.convite) { this.convite = null; this.trilho.classList.remove('solta'); } this.aoMexer && this.aoMexer(); }
   /** Roda do mouse na régua: anda junto e assenta na parada mais próxima. */
   roda(d) {
     const t = this.trilho; t.classList.add('solta'); t.scrollLeft += prende(d, -120, 120) * 0.9;

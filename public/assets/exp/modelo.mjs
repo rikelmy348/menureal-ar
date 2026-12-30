@@ -29,9 +29,10 @@ export function tema(d) {
   const tinta = escuro ? '#F6F6F7' : PRETO, l = d.loja || {};
   const acao = COR.test(l.cor) && contraste(l.cor, folha) >= 3 ? l.cor : tinta;
   const fita = COR.test(l.destaque) && contraste(l.destaque, folha) >= 1.25 ? l.destaque : AMBAR;
-  const sobre = (c) => (contraste(c, BRANCO) >= contraste(c, PRETO) ? BRANCO : PRETO);
+  const sobre = (c) => (contraste(c, BRANCO) >= contraste(c, PRETO) ? BRANCO : PRETO), sf = sobre(fita);
+  let k = 0.36, fita2 = misturar(folha, fita, k); while (k < 1 && contraste(fita2, sf) < 4.6) fita2 = misturar(folha, fita, k = Math.min(1, k + 0.05));   // trecho da régua ainda não percorrido
   return { escuro, amb, folha, vars: { '--amb': amb, '--folha': folha, '--tinta': tinta, '--tinta-2': misturar(tinta, folha, 0.32), '--linha': misturar(folha, tinta, 0.14), '--campo': misturar(folha, escuro ? BRANCO : BRANCO, escuro ? 0.07 : 0.6),
-    '--acao': acao, '--sobre-acao': sobre(acao), '--fita': fita, '--sobre-fita': sobre(fita) } };
+    '--acao': acao, '--sobre-acao': sobre(acao), '--fita': fita, '--fita-2': fita2, '--sobre-fita': sf } };
 }
 export const estiloDoTema = (t) => Object.entries(t.vars).map(([k, v]) => k + ':' + v).join(';');
 
@@ -188,15 +189,15 @@ const srcset = (f) => [[f.p, Math.min(360, f.l)], [f.m, Math.min(1080, f.l)], [f
 const TAMANHO = '(min-width: 900px) 64vw, 100vw';
 
 /** Tudo que fica dentro do <body>. */
-export function corpo(d, { link, previa = false } = {}) {
+export function corpo(d, { link, previa = false, vitrine = false } = {}) {
   const s = paradas(d), pontos = s.filter((x) => x.ponto), a = acoes(d, link), f0 = d.fotos[0], tem3d = Boolean(d.produto.modelo), nome = esc(d.produto.nome);
   const comprar = a.comprar ? `<a class="bt bt--acao" data-ev="comprar" href="${esc(a.comprar)}"${a.fora || previa ? ' target="_blank" rel="noopener"' : ''}>${esc(a.rotulo)}</a>` : '';
   const loja = d.demo ? '<span class="topo__loja">MenuReal <em>Demonstração</em></span>'
     : `<a class="topo__loja" href="/${esc(d.loja.slug)}"${previa ? ' target="_blank" rel="noopener"' : ''} aria-label="Ver todos os produtos de ${esc(d.loja.nome)}">${d.loja.logo ? `<img src="/${esc(d.loja.logo)}" alt="${esc(d.loja.nome)}">` : esc(d.loja.nome)}</a>`;
-  return `
+  return `${vitrine ? '' : `
 <header class="topo">${loja}
   <div class="topo__fim">${tem3d ? `<div class="troca" role="group" aria-label="Como ver o produto"><button type="button" data-ver="foto" aria-pressed="true">Foto</button><button type="button" data-ver="3d" aria-pressed="false">3D</button></div>` : ''}<button class="redondo" type="button" data-partilhar aria-label="Compartilhar">${ICONES.partilhar}</button></div>
-</header>
+</header>`}
 <main>
   <section class="palco" aria-label="Fotos de ${nome}">
     <div class="palco__quadro">
@@ -214,15 +215,18 @@ export function corpo(d, { link, previa = false } = {}) {
   </section>
   <div class="coluna"><div class="folha">
     <div class="paradas">${s.map((x, i) => painelDaParada(d, x, i, pontos.length, a)).join('') || painelDaParada(d, { tipo: 'foto' }, 0, 0, a)}</div>
-    ${informacoes(d)}
-    <footer class="fim">${d.demo ? `<p>Na página da sua loja, a barra de baixo tem os botões Comprar, Consultar e WhatsApp.</p><p>Produto, preço e textos desta página são de demonstração. ${esc(d.credito)}.</p>` : `<p><a href="/${esc(d.loja.slug)}"${previa ? ' target="_blank" rel="noopener"' : ''}>Ver tudo de ${esc(d.loja.nome)}</a></p>${d.loja.marca ? '<p>Feito com MenuReal</p>' : ''}`}</footer>
-    ${barraDeAcoes(d, a, comprar)}
+    ${vitrine ? '' : informacoes(d) + rodape(d, previa) + barraDeAcoes(d, a, comprar)}
   </div></div>
 </main>
 ${a.consultar ? `<dialog class="consulta" aria-labelledby="t-consulta"><form method="dialog"><div class="consulta__topo"><h2 id="t-consulta">Consultar a loja</h2><button class="redondo" value="fechar" aria-label="Fechar" formnovalidate>${ICONES.fechar}</button></div>
   <p class="consulta__sobre" hidden></p><label for="pergunta">Sua pergunta</label><textarea id="pergunta" rows="4" maxlength="500" placeholder="Escreva o que você quer saber sobre ${nome}"></textarea>
   <button class="bt bt--acao" type="submit" value="enviar">Enviar pelo WhatsApp</button><p class="consulta__nota">Abre a conversa com ${esc(d.loja.nome)} no seu WhatsApp, com a pergunta e o link deste produto.</p></form></dialog>` : ''}
 <p class="recado" role="status" aria-live="polite"></p>`;
+}
+function rodape(d, previa) {
+  const miolo = d.demo ? `<p>Na página da sua loja, a barra de baixo tem os botões Comprar, Consultar e WhatsApp.</p><p>Produto, preço e textos desta página são de demonstração. ${esc(d.credito)}.</p>`
+    : `<p><a href="/${esc(d.loja.slug)}"${previa ? ' target="_blank" rel="noopener"' : ''}>Ver tudo de ${esc(d.loja.nome)}</a></p>${d.loja.marca ? '<p>Feito com MenuReal</p>' : ''}`;
+  return `<footer class="fim">${miolo}</footer>`;
 }
 function barraDeAcoes(d, a, comprar) {
   if (a.demo) return `<div class="acoes acoes--demo"><a class="bt bt--acao" href="/criar">Criar a página do meu produto</a></div>`;
@@ -234,7 +238,8 @@ function barraDeAcoes(d, a, comprar) {
 /** Dados que o navegador precisa para dar vida à página (o texto já está no HTML). */
 export const semFechar = (o) => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
-export function pagina(d, { origem, caminho, previa = false } = {}) {
+export const ICONE_DO_SITE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B0B0C'/%3E%3Cpath d='M32 13 50 23v18L32 51 14 41V23z' fill='none' stroke='%23E2B15B' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M14 23l18 10 18-10M32 33v18' fill='none' stroke='%23E2B15B' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E";
+export function pagina(d, { origem, caminho, previa = false, vitrine = false } = {}) {
   const link = origem + caminho, t = tema(d), f = d.fotos[0], p = d.produto, titulo = p.nome + (d.demo ? ' (demonstração)' : ' | ' + d.loja.nome);
   const desc = [p.preco > 0 ? brl(p.preco) : '', dividirDescricao(d.descricao)[0] || 'Toque nas partes da foto para conhecer cada detalhe.'].filter(Boolean).join('. ').replace(/\s+/g, ' ').slice(0, 200);
   const imagem = d.og || (f && f.m), abs = (u) => origem + '/' + u;
@@ -243,7 +248,7 @@ export function pagina(d, { origem, caminho, previa = false } = {}) {
   const google = d.demo || previa ? null : { '@context': 'https://schema.org', '@type': 'Product', name: p.nome, description: d.descricao || undefined, category: p.categoria || undefined, image: d.fotos.slice(0, 4).map((x) => abs(x.g)),
     offers: p.preco > 0 ? { '@type': 'Offer', price: p.preco.toFixed(2), priceCurrency: 'BRL', url: link, availability: 'https://schema.org/' + (p.esgotado || d.disponibilidade === 'esgotado' ? 'OutOfStock' : d.disponibilidade === 'encomenda' ? 'PreOrder' : 'InStock'), seller: { '@type': 'Organization', name: d.loja.nome } } : undefined };
   return `<!doctype html>
-<html lang="pt-BR" data-tom="${t.escuro ? 'escuro' : 'claro'}" data-fonte="${esc(d.loja.fonte || 'moderno')}" style="${estiloDoTema(t)}">
+<html lang="pt-BR" data-tom="${t.escuro ? 'escuro' : 'claro'}" data-fonte="${esc(d.loja.fonte || 'moderno')}"${vitrine ? ' data-modo="vitrine"' : ''} style="${estiloDoTema(t)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -252,13 +257,13 @@ export function pagina(d, { origem, caminho, previa = false } = {}) {
 <meta name="theme-color" content="${t.amb}">
 <link rel="canonical" href="${esc(link)}">
 ${d.demo ? '' : metas.map(([k, n, v]) => `<meta ${k}="${n}" content="${esc(v)}">`).join('\n')}
-<link rel="icon" href="/favicon.ico">
+<link rel="icon" href="${d.loja.logo && !d.demo ? '/' + esc(d.loja.logo) : ICONE_DO_SITE}">
 <link rel="preload" href="/vendor/fontes/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/exp/exp.css">
 ${['conteudo', 'modelo', 'camera', 'explorador'].map((m) => `<link rel="modulepreload" href="/assets/exp/${m}.mjs">`).join('')}
 ${google ? `<script type="application/ld+json">${semFechar(google)}</script>` : ''}
 </head>
-<body>${corpo(d, { link, previa })}
+<body>${corpo(d, { link, previa, vitrine })}
 <script type="application/json" id="dados">${semFechar({ d, link })}</script>
 <script type="module" src="/assets/exp/pagina.mjs"></script>
 </body>
@@ -267,6 +272,6 @@ ${google ? `<script type="application/ld+json">${semFechar(google)}</script>` : 
 
 /** Endereço sem página no ar. */
 export function paginaIndisponivel({ titulo, texto, elo }) {
-  return `<!doctype html><html lang="pt-BR" data-tom="claro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${esc(titulo)}</title><link rel="stylesheet" href="/assets/exp/exp.css"></head>
+  return `<!doctype html><html lang="pt-BR" data-tom="claro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${esc(titulo)}</title><link rel="icon" href="${ICONE_DO_SITE}"><link rel="stylesheet" href="/assets/exp/exp.css"></head>
 <body class="indisponivel"><main><h1>${esc(titulo)}</h1><p>${esc(texto)}</p>${elo ? `<p><a class="bt bt--acao" href="${esc(elo.href)}">${esc(elo.texto)}</a></p>` : ''}</main></body></html>`;
 }

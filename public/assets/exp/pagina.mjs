@@ -15,7 +15,8 @@ const LADO_A_LADO = '(min-width: 900px), (min-width: 640px) and (max-height: 560
 export function montar(d, link, { previa = false, inicio = 0 } = {}) {
   const lista = paradas(d), raiz = $('.palco'), quadro = $('.palco__quadro'), topo = $('.topo'), coluna = $('.coluna'), regua = $('.regua'), caixa = $('.paradas'), capaEl = $('.capa');
   const fim = new AbortController(), signal = fim.signal, ouvir = (el, t, f, o) => el && el.addEventListener(t, f, { signal, ...o });
-  const largo = matchMedia(LADO_A_LADO), reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const vitrine = document.documentElement.dataset.modo === 'vitrine';             // a página num quadro da página inicial: só a foto, a régua e o texto
+  const largo = vitrine ? { matches: false, addEventListener() {} } : matchMedia(LADO_A_LADO), reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let capa = 1, p = 0, rolando = null, tres = null, em3d = false, passeio = 0, ultimoY = scrollY;
   const recado = $('.recado');
   const avisar = (t) => { recado.textContent = t; recado.classList.add('aparece'); clearTimeout(avisar.t); avisar.t = setTimeout(() => recado.classList.remove('aparece'), 3200); };
@@ -25,7 +26,7 @@ export function montar(d, link, { previa = false, inicio = 0 } = {}) {
   // -------------------------------------------------------------------------
   const virada = () => innerHeight * 0.42;                    // lado a lado: a rolagem que traz a coluna
   function area() {
-    const W = quadro.clientWidth, H = quadro.clientHeight, t = topo.offsetHeight;
+    const W = quadro.clientWidth, H = quadro.clientHeight, t = topo ? topo.offsetHeight : 8;
     if (largo.matches) {
       const col = coluna.offsetWidth, r = regua ? regua.offsetHeight : 0, q = suave(p), alto = H - t - r - 40;
       return { x: mistura(W * 0.41, 24, q), y: t + 10, w: mistura(W * 0.56, W - col - 48, q), h: Math.max(120, alto), ax: (W - col * p) / 2, ay: H - r, lado: W - col * p };
@@ -59,7 +60,7 @@ export function montar(d, link, { previa = false, inicio = 0 } = {}) {
       chegarAoTexto(i);
       falar(s.ponto ? `Detalhe ${s.n}: ${s.ponto.titulo}` : `Foto ${s.foto + 1}`);
       if (s.ponto) registrar('ponto', d.codigo + '_' + s.id);
-      if (!previa) { const u = new URL(location.href); if (s.ponto) u.searchParams.set('ponto', s.id); else u.searchParams.delete('ponto'); try { history.replaceState(history.state, '', u); } catch { /* muitas trocas seguidas */ } }
+      if (!previa && !vitrine) { const u = new URL(location.href); if (s.ponto) u.searchParams.set('ponto', s.id); else u.searchParams.delete('ponto'); try { history.replaceState(history.state, '', u); } catch { /* muitas trocas seguidas */ } }
     }
     if (previa && pessoa) parent.postMessage({ tipo: 'exp:parada', i, id: s.id }, location.origin);
   }
@@ -88,6 +89,7 @@ export function montar(d, link, { previa = false, inicio = 0 } = {}) {
   }
   /** Garante que o texto do ponto esteja à vista. */
   function chegarAoTexto(i = exp ? exp.atual : 0) {
+    if (vitrine) return;
     if (largo.matches) { const y = virada(); if (scrollY < y - 1 || scrollY > y + 60) rolarAte(y, scrollY < y ? 950 : 700); return; }
     // no celular a foto cede um pouco de lugar para o texto caber inteiro, sem deixar de ser a maior parte da tela
     const teto = -parseFloat(getComputedStyle(raiz).top) || 0, barra = $('.acoes'), falta = raiz.offsetHeight + alturas[i] - 8 - (innerHeight - (barra ? barra.offsetHeight : 0));
@@ -106,7 +108,9 @@ export function montar(d, link, { previa = false, inicio = 0 } = {}) {
   // -------------------------------------------------------------------------
   if (d.fotos.length) {
     exp = new Explorador(raiz, d, lista, { area, aoAndar: andar, aoParar: parar, reduz });
-    exp.aoMexer = () => { pararPasseio(); sairDaCapa(); rolando = null; };
+    let mexeu = false;
+    exp.aoMexer = () => { mexeu = true; pararPasseio(); sairDaCapa(); rolando = null; };
+    exp.aoAbrir = () => { if (previa || sessionStorage.getItem('menureal:convite')) return; setTimeout(() => { if (mexeu || signal.aborted || scrollY > 40 || em3d || passeio || document.hidden) return; try { sessionStorage.setItem('menureal:convite', '1'); } catch { /* sem armazenamento */ } exp.convidar(); }, 1500); };
     exp.aoEscolher = (i) => { if (em3d) verFoto(); chegarAoTexto(i); exp.irPara(i); };
     const bz = $('[data-zoom]');
     exp.aoZoom = (sim) => { bz.setAttribute('aria-pressed', sim); bz.setAttribute('aria-label', sim ? 'Voltar ao enquadramento' : 'Ampliar a foto'); bz.innerHTML = sim ? ICONES.reduzir : ICONES.ampliar; };

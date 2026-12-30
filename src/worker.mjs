@@ -52,8 +52,8 @@ const ROTAS = {
 // da loja já no HTML, porque esses apps não executam JavaScript.
 // ---------------------------------------------------------------------------
 const PAGINAS_FIXAS = {
-  '': { titulo: 'MenuReal — seus produtos, em uma nova dimensão', desc: 'Transforme fotografias em experiências 3D interativas. O cliente gira, aproxima e vê o produto no espaço real, sem aplicativo. 7 dias grátis.' },
-  criar: { titulo: 'Crie a vitrine 3D da sua loja — MenuReal', desc: 'Cadastro em 2 minutos, 7 dias grátis. Tire uma foto, transforme em 3D e publique na sua vitrine.' }
+  '': { titulo: 'MenuReal: uma fotografia, infinitas informações', desc: 'O cliente toca na foto e conhece cada detalhe do produto. A IA sugere os pontos, você confere e manda o link. 7 dias grátis.' },
+  criar: { titulo: 'Crie a sua loja | MenuReal', desc: 'Cadastro em 2 minutos, 7 dias grátis. Envie a foto, confira os pontos e publique a página do produto.' }
 };
 function escAttr(s) { return String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
@@ -80,7 +80,7 @@ async function paginaComPrevia(req, env, caminho) {
         const brl = (n) => 'R$ ' + Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const cm = (n) => Math.round(n);
         info = { titulo: pr.nome + ' — ' + loja.nome,
-          desc: (pr.preco > 0 ? brl(pr.preco) + ' · ' : '') + cm(pr.dim[0]) + ' × ' + cm(pr.dim[1]) + ' × ' + cm(pr.dim[2]) + ' cm · ' +
+          desc: (pr.preco > 0 ? brl(pr.preco) + ' · ' : '') + (pr.dim.every((v) => v === 5) ? '' : cm(pr.dim[0]) + ' × ' + cm(pr.dim[1]) + ' × ' + cm(pr.dim[2]) + ' cm · ') +
             (pr.descricao ? pr.descricao.slice(0, 120) : 'Veja em 3D e no tamanho real, na sua casa.') };
         if (pr.foto) imagem = url.origin + '/' + pr.foto;
       }

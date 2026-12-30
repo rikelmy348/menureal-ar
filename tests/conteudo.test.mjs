@@ -143,7 +143,7 @@ test('preço, parcelas, descrição e medidas', () => {
 test('o texto sempre lê bem sobre a cor da foto', () => {
   for (const cor of ['#FFFFFF', '#E9E5DD', '#D97757', '#7F7F7F', '#2B6CB0', '#18191B', '#000000', '#FFE600', '#6B1E2E']) for (const lisa of [true, false]) {
     const t = tema({ fotos: [{ cor, lisa }], loja }).vars;
-    assert.ok(contraste(t['--tinta'], t['--folha']) >= 7, cor + ' texto'); assert.ok(contraste(t['--tinta-2'], t['--folha']) >= 4.5, cor + ' texto secundário ' + contraste(t['--tinta-2'], t['--folha'])); assert.ok(contraste(t['--sobre-acao'], t['--acao']) >= 4.5, cor + ' botão');
+    assert.ok(contraste(t['--tinta'], t['--folha']) >= 7, cor + ' texto'); assert.ok(contraste(t['--tinta-2'], t['--folha']) >= 4.5, cor + ' texto secundário ' + contraste(t['--tinta-2'], t['--folha'])); assert.ok(contraste(t['--sobre-acao'], t['--acao']) >= 4.5, cor + ' botão'); assert.ok(contraste(t['--sobre-fita'], t['--fita-2']) >= 4.5, cor + ' régua');
   }
 });
 test('as demonstrações estão completas e marcadas como demonstração', () => {

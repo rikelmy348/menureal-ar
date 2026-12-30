@@ -25,6 +25,7 @@
   src: url("vendor/fontes/bricolage-grotesque.woff2") format("woff2");
   font-weight: 200 800; font-stretch: 75% 100%; font-style: normal; font-display: swap;
 }
+@font-face { font-family: "Titulo MR"; src: url("vendor/fontes/bricolage-titulo.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 /* Estilos de letra que cada loja pode escolher (só baixam quando usados) */
 @font-face { font-family: "Playfair Display MR"; src: url("vendor/fontes/playfair-display.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
 @font-face { font-family: "Fredoka MR"; src: url("vendor/fontes/fredoka.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
@@ -1518,6 +1519,19 @@ body.pagina-inicial main { max-width: 1180px; }
 
 .lx-hero { display: grid; gap: 36px; padding: 28px 0 8px; }
 @media (min-width: 920px) { .lx-hero { grid-template-columns: 1fr 1.02fr; align-items: center; gap: 56px; padding: 56px 0 24px; } }
+/* a foto interativa da abertura é a própria página do produto (/p/demo-…) num quadro */
+.lx-hero--foto { padding-top: 20px; }
+.lx-hero--foto .lx-titulo { margin-top: 0; font-family: "Titulo MR", var(--fonte-marca); font-weight: 640; font-size: clamp(46px, 13vw, 92px); line-height: .92; letter-spacing: -.028em; max-width: 9ch; }
+@media (min-width: 920px) { .lx-hero--foto { grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); gap: 48px; padding-top: 36px; } .lx-hero--foto .lx-titulo { font-size: clamp(62px, 7vw, 100px); } }
+.lx-foto { margin: 0; min-width: 0; }
+.lx-foto iframe { display: block; width: 100%; height: 590px; border: 0; border-radius: 28px; background: #DEE3E7; }
+@media (min-width: 920px) { .lx-foto iframe { height: min(660px, calc(100svh - 190px)); min-height: 570px; } }
+.lx-foto__pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 12px; font-size: 14px; color: var(--tinta-2); }
+.lx-foto__abas { display: flex; gap: 2px; margin-left: -12px; }
+.lx-foto__abas button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; font-weight: 550; font-size: 14.5px; color: var(--tinta-2); }
+.lx-foto__abas button[aria-pressed="true"] { color: var(--tinta); box-shadow: inset 0 -3px 0 var(--limao); border-radius: 0; }
+.lx-tresd { display: grid; gap: 28px; }
+@media (min-width: 920px) { .lx-tresd { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 56px; align-items: center; } }
 
 .lx-vitrine { margin: 0; display: grid; gap: 12px; }
 .lx-vitrine__palco { position: relative; aspect-ratio: 1 / 1; max-height: 560px; border-radius: 28px; border: 1px solid var(--linha); overflow: hidden;
@@ -1856,3 +1870,19 @@ details.prod summary::after { margin-left: 4px; }
 .mat-total__venda { background: var(--tinta) !important; color: var(--fundo); }
 .mat-total__venda dt { color: color-mix(in srgb, var(--fundo) 70%, transparent); }
 .mat-total__venda dd { font-size: 18px; }
+
+
+/* =========================================================================
+   Página interativa do produto (/p/<código>): entradas na vitrine
+   ========================================================================= */
+@view-transition { navigation: auto; }
+.regua--pagina { height: 42px; pointer-events: auto; align-items: center; text-decoration: none; z-index: 2; }
+.regua--pagina span { margin: 0 0 8px; padding: 0; background: none; font-weight: 700; font-size: 15px; line-height: 1; }
+.regua--pagina::before { content: ""; position: absolute; inset: -8px 0 0; }
+a.card__palco { color: inherit; text-decoration: none; }
+.viewer__pagina { margin-top: 10px; text-decoration: none; }
+.painel-cab { flex-wrap: wrap; }
+.prod__pagina { justify-self: start; text-decoration: none; }
+.painel-cta--pagina { background: var(--limao); color: var(--sobre-limao); }
+.painel-cta--pagina span { color: color-mix(in srgb, var(--sobre-limao) 82%, var(--limao)); }
+.painel-cta--pagina .btn { background: var(--sobre-limao); color: var(--limao); text-decoration: none; }

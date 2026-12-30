@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>MenuReal — seus produtos em 3D interativo</title>
-  <meta name="description" content="Transforme fotografias em experiências 3D interativas. Uma vitrine própria para sua loja, em que o cliente gira, aproxima e vê o produto no espaço real.">
+  <title>MenuReal: uma fotografia, infinitas informações</title>
+  <meta name="description" content="O cliente toca na foto e conhece cada detalhe do produto: materiais, medidas, funções e 3D. Sua loja cria a página em minutos, com ajuda da IA.">
   <meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0B0B0C" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B0B0C'/%3E%3Cpath d='M32 13 50 23v18L32 51 14 41V23z' fill='none' stroke='%23E2B15B' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M14 23l18 10 18-10M32 33v18' fill='none' stroke='%23E2B15B' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -47,29 +47,72 @@
   <main id="cardapio">
     <!-- Página inicial: apresentação para lojistas (escondida nas páginas das lojas) -->
     <section class="landing" id="landing" hidden aria-labelledby="land-titulo">
-      <!-- 1. Apresentação -->
-      <div class="lx-hero">
+      <!-- 1. Apresentação: a foto interativa de verdade -->
+      <div class="lx-hero lx-hero--foto">
         <div class="lx-hero__texto">
-          <p class="lx-eyebrow"><span class="lx-ponto" aria-hidden="true"></span>Produtos em 3D para qualquer loja</p>
-          <h1 class="lx-titulo" id="land-titulo">Seus produtos, em uma nova dimensão.</h1>
-          <p class="lx-sub">Transforme fotografias em experiências 3D interativas e permita que seus clientes explorem seus produtos de qualquer ângulo.</p>
+          <h1 class="lx-titulo" id="land-titulo">Uma fotografia. Infinitas informações.</h1>
+          <p class="lx-sub">O cliente toca na foto e conhece cada detalhe do produto. A IA sugere os pontos, você confere e manda o link.</p>
           <div class="lx-acoes">
             <button class="btn btn--primario btn--g" type="button" id="land-criar">Começar agora</button>
-            <a class="btn btn--contorno btn--g" href="#land-demo">Ver demonstração</a>
+            <a class="btn btn--contorno btn--g" id="land-abrir" href="/p/demo-tenis">Abrir o exemplo</a>
           </div>
           <ul class="lx-garantias">
             <li>7 dias grátis</li><li>Sem aplicativo</li><li>Celular e computador</li>
           </ul>
         </div>
+        <figure class="lx-foto">
+          <iframe id="land-foto" title="Demonstração: arraste a régua ou toque nos números da foto" scrolling="no"></iframe>
+          <figcaption class="lx-foto__pe"><span>Demonstração. Arraste a régua ou toque num número.</span>
+            <span class="lx-foto__abas" role="group" aria-label="Escolha um produto de exemplo">
+              <button type="button" data-demo="demo-tenis" aria-pressed="true">Calçados</button><button type="button" data-demo="demo-sofa" aria-pressed="false">Móveis</button><button type="button" data-demo="demo-radio" aria-pressed="false">Eletrônicos</button>
+            </span></figcaption>
+        </figure>
+      </div>
+
+      <!-- 2. Como funciona -->
+      <div class="lx-bloco" aria-labelledby="lx-como">
+        <h2 id="lx-como" class="lx-h2">Da foto ao link em três passos.</h2>
+        <ol class="lx-passos">
+          <li>
+            <span class="lx-passos__n">1</span>
+            <h3>Envie as fotos</h3>
+            <p>Uma já basta. Se quiser, escreva o que sabe do produto: material, medidas, garantia.</p>
+          </li>
+          <li>
+            <span class="lx-passos__n">2</span>
+            <h3>Confira o que a IA sugeriu</h3>
+            <p>Ela marca as partes da foto e escreve os textos. Você corrige, arrasta, apaga e completa o que só a loja sabe.</p>
+          </li>
+          <li>
+            <span class="lx-passos__n">3</span>
+            <h3>Mande o link</h3>
+            <p>Cada produto ganha uma página própria. O cliente explora, tira dúvidas e compra pelo WhatsApp.</p>
+          </li>
+        </ol>
+        <p class="lx-nota">A IA só descreve o que aparece na foto. Medida, composição, potência e garantia ela não inventa: ficam para a loja preencher.</p>
+      </div>
+
+      <!-- 3. Quando existe o arquivo 3D -->
+      <div class="lx-bloco lx-tresd" aria-labelledby="lx-3d">
+        <div>
+          <h2 id="lx-3d" class="lx-h2">Com o 3D, o cliente vê todos os lados.</h2>
+          <p class="lx-sub lx-sub--p">O produto gira, troca de cor e aparece no espaço do cliente pela câmera, no tamanho real. Envie o arquivo 3D que você já tem ou crie um a partir das fotos, com IA.</p>
+          <p class="lx-nota">Com uma foto só, a IA estima as partes que não aparecem. Com fotos de vários lados, o 3D fica mais fiel. Sem 3D, a página continua completa com as fotos.</p>
+        </div>
         <figure class="lx-vitrine" aria-label="Exemplos de produtos em 3D de vários segmentos">
           <div class="lx-vitrine__palco">
             <model-viewer id="land-modelo" src="assets/demo/tenis.glb" alt="Tênis em 3D: arraste para girar"
-              camera-controls auto-rotate auto-rotate-delay="2500" rotation-per-second="16deg" interaction-prompt="none" disable-zoom touch-action="pan-y"
+              camera-controls loading="lazy" auto-rotate auto-rotate-delay="2500" rotation-per-second="16deg" interaction-prompt="none" disable-zoom touch-action="pan-y"
               environment-image="assets/estudio.hdr" tone-mapping="neutral" shadow-intensity="1" shadow-softness="0.9" camera-orbit="-35deg 72deg auto" exposure="1.05"></model-viewer>
             <span class="lx-vitrine__dica" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               Arraste para girar
             </span>
+            <div class="lx-cores" role="group" aria-label="Cores do tênis">
+              <button type="button" data-cor="Azul" aria-pressed="true" style="--c:#1F7FB8" aria-label="Azul"></button>
+              <button type="button" data-cor="Rosa" aria-pressed="false" style="--c:#D9A4A2" aria-label="Rosa"></button>
+              <button type="button" data-cor="Preto" aria-pressed="false" style="--c:#1D1D1F" aria-label="Preto"></button>
+            </div>
           </div>
           <div class="lx-segmentos" role="tablist" aria-label="Escolha um segmento">
             <button type="button" role="tab" aria-selected="true" data-seg="assets/demo/tenis.glb" data-orbita="-35deg 72deg auto" data-nome="Tênis de corrida" data-med="30 × 12 × 15 cm">Calçados</button>
@@ -80,54 +123,6 @@
           </div>
           <figcaption class="lx-vitrine__leg"><strong id="land-nome">Tênis de corrida</strong><span id="land-med">30 × 12 × 15 cm</span></figcaption>
         </figure>
-      </div>
-
-      <!-- 2. Foto x 3D -->
-      <div class="lx-bloco" aria-labelledby="lx-comparar">
-        <p class="lx-rotulo">A diferença</p>
-        <h2 id="lx-comparar" class="lx-h2">Uma foto mostra um ângulo. O 3D mostra o produto.</h2>
-        <div class="lx-comparar">
-          <figure class="lx-card lx-card--foto">
-            <div class="lx-card__midia"><img src="assets/demo/tenis-foto.jpg" alt="Imagem parada do tênis, vista de lado" loading="lazy" width="900" height="900"></div>
-            <figcaption><span class="lx-tag">Imagem parada</span><strong>Um ângulo, uma cor</strong><span>O cliente imagina o resto e pergunta no WhatsApp.</span></figcaption>
-          </figure>
-          <figure class="lx-card lx-card--3d">
-            <div class="lx-card__midia">
-              <model-viewer id="land-comparar" src="assets/demo/tenis.glb" alt="O mesmo tênis em 3D interativo" loading="lazy" camera-controls disable-zoom interaction-prompt="none" touch-action="pan-y"
-                environment-image="assets/estudio.hdr" tone-mapping="neutral" shadow-intensity="1" shadow-softness="0.9" camera-orbit="0deg 84deg auto" exposure="1.05"></model-viewer>
-              <div class="lx-cores" role="group" aria-label="Cores do tênis">
-                <button type="button" data-cor="Azul" aria-pressed="true" style="--c:#1F7FB8" aria-label="Azul"></button>
-                <button type="button" data-cor="Rosa" aria-pressed="false" style="--c:#D9A4A2" aria-label="Rosa"></button>
-                <button type="button" data-cor="Preto" aria-pressed="false" style="--c:#1D1D1F" aria-label="Preto"></button>
-              </div>
-            </div>
-            <figcaption><span class="lx-tag lx-tag--ativo">3D interativo</span><strong>Todos os ângulos, todas as cores</strong><span>Gire com o dedo e troque a cor. É o mesmo produto.</span></figcaption>
-          </figure>
-        </div>
-      </div>
-
-      <!-- 3. Como funciona -->
-      <div class="lx-bloco" aria-labelledby="lx-como">
-        <p class="lx-rotulo">Como funciona</p>
-        <h2 id="lx-como" class="lx-h2">Da foto à vitrine em três passos.</h2>
-        <ol class="lx-passos">
-          <li>
-            <span class="lx-passos__n">1</span>
-            <h3>Tire uma foto</h3>
-            <p>Uma foto do produto com fundo liso. Para mais fidelidade, envie de 2 a 4 fotos de ângulos diferentes.</p>
-          </li>
-          <li>
-            <span class="lx-passos__n">2</span>
-            <h3>A IA monta o 3D</h3>
-            <p>Um serviço especializado em reconstrução 3D cria o modelo em poucos minutos. Você confere antes de publicar.</p>
-          </li>
-          <li>
-            <span class="lx-passos__n">3</span>
-            <h3>O cliente explora</h3>
-            <p>O produto aparece na sua vitrine com link próprio. O cliente gira, aproxima, abre em tela cheia e vê no espaço real.</p>
-          </li>
-        </ol>
-        <p class="lx-nota">Com uma foto só, as partes que não aparecem nela (como as costas) são estimadas pela IA. Com várias fotos, o resultado fica mais fiel. Se você já tem o arquivo 3D do produto (.glb), é só enviar.</p>
       </div>
 
       <!-- 4. Segmentos -->
@@ -149,13 +144,13 @@
       <!-- 5. O que a loja recebe -->
       <div class="lx-bloco" aria-labelledby="lx-recursos">
         <p class="lx-rotulo">Plataforma</p>
-        <h2 id="lx-recursos" class="lx-h2">Tudo o que a sua loja precisa para vender em 3D.</h2>
+        <h2 id="lx-recursos" class="lx-h2">Tudo o que a sua loja precisa para mostrar e vender.</h2>
         <div class="lx-recursos">
+          <article><h3>Página interativa por produto</h3><p>Pontos na foto, materiais, medidas, especificações e botões de compra. Um link só, pronto para mandar.</p></article>
           <article><h3>Vitrine com endereço próprio</h3><p>menureal.com.br/sua-loja, com logo, cores, categorias, fotos e 3D. Abre no navegador, sem aplicativo.</p></article>
-          <article><h3>Visualizador 3D completo</h3><p>Girar, aproximar, vistas prontas, tela cheia e medidas. Funciona com o dedo e com o mouse.</p></article>
-          <article><h3>No espaço real</h3><p>No celular, o cliente coloca o produto no ambiente dele, no tamanho certo, pela câmera.</p></article>
+          <article><h3>3D e espaço real</h3><p>O cliente gira, aproxima e, no celular, coloca o produto no ambiente dele, no tamanho certo.</p></article>
           <article><h3>Pedido no WhatsApp</h3><p>O cliente monta a lista e envia. A mensagem chega no WhatsApp da loja com produtos, cores e medidas.</p></article>
-          <article><h3>Painel simples</h3><p>Crie produtos em 3D, publique ou esconda, organize categorias e veja quantas pessoas visitaram.</p></article>
+          <article><h3>Painel simples</h3><p>Crie produtos, veja a página como o cliente, publique ou esconda e acompanhe o que mais abriram.</p></article>
           <article><h3>Divulgação pronta</h3><p>Link com prévia para o Instagram e o WhatsApp, etiquetas e cartaz com QR code para a loja física.</p></article>
         </div>
       </div>
@@ -166,7 +161,7 @@
         <article>
           <p class="lx-rotulo">Loja pequena</p>
           <h3>Comece hoje, sem equipe técnica.</h3>
-          <ul><li>Cadastro em 2 minutos</li><li>3D a partir das fotos que você já tira</li><li>Planos a partir de R$ 49 por mês</li></ul>
+          <ul><li>Cadastro em 2 minutos</li><li>Páginas a partir das fotos que você já tira</li><li>Planos a partir de R$ 49 por mês</li></ul>
         </article>
         <article>
           <p class="lx-rotulo">Empresa maior</p>
@@ -237,10 +232,10 @@
     <section class="landing landing--fim" id="landing-fim" hidden aria-labelledby="lp-comecar">
       <div class="lx-bloco">
         <p class="lx-rotulo">Começar</p>
-        <h2 id="lp-comecar" class="lx-h2">Sua vitrine 3D pronta hoje.</h2>
+        <h2 id="lp-comecar" class="lx-h2">Sua loja pronta hoje.</h2>
         <ol class="lx-passos lx-passos--linha">
           <li><span class="lx-passos__n">1</span><h3>Crie sua conta</h3><p>Nome da loja, WhatsApp, e-mail e senha. Seu endereço fica como <em>menureal.com.br/sua-loja</em>.</p></li>
-          <li><span class="lx-passos__n">2</span><h3>Crie seus produtos 3D</h3><p>Pelo botão “Criar produto 3D”: envie a foto, confira o resultado e publique. Também dá para enviar arquivos 3D prontos.</p></li>
+          <li><span class="lx-passos__n">2</span><h3>Crie os produtos</h3><p>Envie a foto, confira os pontos que a IA sugeriu e publique. Se tiver o arquivo 3D, envie também.</p></li>
           <li><span class="lx-passos__n">3</span><h3>Divulgue</h3><p>Mande o link no WhatsApp e no Instagram, ou imprima o QR code. Os pedidos chegam no seu WhatsApp.</p></li>
         </ol>
       </div>
@@ -258,6 +253,8 @@
         <p class="lx-rotulo">Dúvidas</p>
         <h2 id="lp-faq" class="lx-h2">Perguntas frequentes</h2>
         <div class="lp-faq">
+          <details><summary>Preciso ter o 3D do produto?</summary><p>Não. A página interativa funciona só com fotos. O 3D é um extra: quando existe, o cliente gira o produto e vê no espaço dele.</p></details>
+          <details><summary>A IA pode inventar informação sobre o meu produto?</summary><p>Ela é orientada a descrever só o que aparece na foto e o que você escreveu, e o sistema retira números, normas e garantias que ninguém informou. Mesmo assim, tudo chega como sugestão: nada vai para o ar sem você conferir.</p></details>
           <details><summary>Como a foto vira 3D?</summary><p>O MenuReal envia as fotos para um serviço especializado em reconstrução 3D por inteligência artificial. Em poucos minutos o modelo volta, você confere numa prévia e decide se publica. Cada criação conta no limite do seu plano.</p></details>
           <details><summary>Uma foto ou várias fotos?</summary><p>Com uma foto é mais rápido, mas a IA precisa estimar as partes que não aparecem, como as costas e a parte de baixo. Com 2 a 4 fotos de ângulos diferentes (frente, lado, trás), o 3D fica mais fiel ao produto.</p></details>
           <details><summary>Funciona com qualquer produto?</summary><p>Funciona melhor com objetos sólidos e inteiros: calçados, móveis, eletrônicos, embalagens, decoração. Roupas ficam melhores fotografadas em manequim. Peças transparentes, muito brilhantes ou muito finas podem perder detalhes.</p></details>
@@ -268,8 +265,8 @@
       </div>
 
       <div class="lx-final">
-        <h2>Seus produtos, em uma nova dimensão.</h2>
-        <p>7 dias grátis, sem cartão. Sua vitrine fica pronta hoje.</p>
+        <h2>Mostre um produto do jeito que ele merece.</h2>
+        <p>7 dias grátis, sem cartão. A primeira página fica pronta hoje.</p>
         <div class="lx-acoes">
           <button class="btn btn--claro btn--g" type="button" id="land-criar-2">Começar agora</button>
           <button class="btn btn--vidro btn--g" type="button" data-pedir-demo>Falar com a equipe</button>
@@ -297,6 +294,7 @@
           <p class="viewer__loja" id="viewer-loja" hidden></p>
           <p class="viewer__preco" id="viewer-preco"></p>
           <p class="viewer__parcela" id="viewer-parcela" hidden></p>
+          <a class="btn btn--sec btn--p viewer__pagina" id="viewer-pagina" hidden>Explorar os detalhes</a>
         </div>
         <button class="fechar" type="button" data-fechar aria-label="Fechar e voltar à lista de produtos">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>

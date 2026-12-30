@@ -5,7 +5,7 @@
    ========================================================================= */
 import { garantirEsquema } from '../lib/banco.mjs';
 import { limparConteudo, versaoPublica } from '../../public/assets/exp/conteudo.mjs';
-import { pagina, paginaIndisponivel } from '../../public/assets/exp/modelo.mjs';
+import { ICONE_DO_SITE, pagina, paginaIndisponivel } from '../../public/assets/exp/modelo.mjs';
 import { DEMOS, demonstracao } from '../../public/assets/exp/demos.mjs';
 import { buscar, estaNoAr, lojaPorSlug, paraCliente } from './banco.mjs';
 
@@ -14,9 +14,9 @@ const CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; wor
 const html = (corpo, status = 200, extra = {}) => new Response(corpo, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-cache', 'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'geolocation=(), microphone=(), payment=()', ...extra } });
 
 export async function paginaDoProduto(req, env, codigo) {
-  const { origin } = new URL(req.url), caminho = '/p/' + codigo;
+  const { origin, searchParams } = new URL(req.url), caminho = '/p/' + codigo;
   if (codigo === 'previa') return html('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><title>Prévia</title><link rel="stylesheet" href="/assets/exp/exp.css"></head><body data-previa><script type="module" src="/assets/exp/pagina.mjs"></script></body></html>');
-  if (Object.hasOwn(DEMOS, codigo)) return html(pagina(demonstracao(codigo, limparConteudo, versaoPublica), { origem: origin, caminho }));
+  if (Object.hasOwn(DEMOS, codigo)) return html(pagina(demonstracao(codigo, limparConteudo, versaoPublica), { origem: origin, caminho, vitrine: searchParams.get('v') === 'vitrine' }));
   try {
     if (!env.DB) throw new Error('sem banco');
     await garantirEsquema(env);
@@ -41,7 +41,7 @@ export function paginaDoPainel() {
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0B0B0C" media="(prefers-color-scheme: dark)">
 <title>Painel | MenuReal</title>
-<link rel="icon" href="/favicon.ico">
+<link rel="icon" href="${ICONE_DO_SITE}">
 <link rel="preload" href="/vendor/fontes/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/painel/painel.css">
 </head>

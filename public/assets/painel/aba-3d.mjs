@@ -21,7 +21,7 @@ export function Aba3D({ r }) {
     const j = await api('POST', 'modelo-arquivo?nome=' + r.codigo, m.glb, { prazo: 240_000 }), novas = !medidasCompletas(c.medidas) && normal(m.medidas);
     r.mudar((d) => { d.base.modelo = j.url; d.conteudo.pontos.forEach((p) => { p.p3 = null; }); if (novas) d.conteudo.medidas = m.medidas; }); setArq(m); avisar('3D pronto');
   });
-  const ajustar = () => fazer(async () => { setPasso('Ajustando o tamanho'); const j = await api('POST', 'modelo-3d', { acao: 'reescalar', url: r.base.modelo, dim: r.conteudo.medidas, produto: r.codigo }, { prazo: 120_000 }); r.mudar((d) => { d.base.modelo = j.url; d.conteudo.pontos.forEach((p) => { p.p3 = null; }); }); setArq((a) => a && { ...a, medidas: j.medidasCm ? { largura: j.medidasCm.largura, profundidade: j.medidasCm.profundidade, altura: j.medidasCm.altura } : c.medidas }); avisar('Tamanho ajustado'); });
+  const ajustar = () => fazer(async () => { setPasso('Ajustando o tamanho'); const j = await api('POST', 'modelo-3d', { acao: 'reescalar', url: r.base.modelo, dim: r.conteudo.medidas, produto: r.codigo }, { prazo: 120_000 }); r.mudar((d) => { d.base.modelo = j.url; d.conteudo.pontos.forEach((p) => { p.p3 = null; }); }); setArq((a) => a && { ...a, medidas: doServidor(j.medidasCm) || c.medidas }); avisar('Tamanho ajustado'); });
   const difere = arq && medidasCompletas(c.medidas) && LADOS.some((k) => Math.abs(arq.medidas[k] - c.medidas[k]) / c.medidas[k] > 0.05);
   return html`<div class="infos infos--3d"><section><h2>${url ? 'O 3D do produto' : 'Produto em 3D'}</h2>
       ${url ? html`<${Modelo} r=${r} url=${url}/>` : html`<p>Com um arquivo 3D, o cliente gira o produto, aproxima e, em celular compatível, vê no espaço dele pela câmera. Sem arquivo, a página fica só com as fotos.</p>`}
@@ -34,6 +34,7 @@ export function Aba3D({ r }) {
     ${url && c.pontos.some((p) => p.situacao === 'publicado') && html`<p class="nota">Para mostrar um ponto também no 3D, escolha o ponto na lista e toque no lugar dele no modelo.</p>`}
     <${CriarComIA} r=${r} tem=${Boolean(url)} aoCriar=${(u, medidas) => { r.mudar((d) => { d.base.modelo = u; d.conteudo.pontos.forEach((p) => { p.p3 = null; }); }); setArq(medidas ? { medidas, antes: 0, depois: 0 } : null); avisar('3D pronto'); }}/><${Confirmar} pedido=${pedido} aoFechar=${() => setPedido(null)}/></div>`;
 }
+const doServidor = (a) => (Array.isArray(a) ? { largura: a[0], altura: a[1], profundidade: a[2] } : null);      // a rota de 3D responde [largura, altura, profundidade]
 const normal = (m) => { const x = Math.max(...LADOS.map((k) => m[k])); return x >= 1 && x <= 1500; };
 
 /** O modelo, com os pontos que a loja quiser mostrar nele. */
@@ -65,7 +66,7 @@ function CriarComIA({ r, tem, aoCriar }) {
     if (!t) return undefined; let id, falhas = 0;
     const ver = async () => {
       try { const j = await api('GET', `modelo-3d?tarefa=${encodeURIComponent(t.tarefa)}&produto=${r.codigo}&largura=${t.dim.largura}&profundidade=${t.dim.profundidade}&altura=${t.dim.altura}`, undefined, { prazo: 90_000 }); falhas = 0; if (!vivo.current) return;
-        if (j.status === 'SUCCEEDED') { guardar(r.codigo, null); setT(null); aoCriar(j.url, j.medidasCm); return; } if (j.status === 'FAILED') { guardar(r.codigo, null); setT(null); setErro(new Error(j.erro || 'A criação falhou. Tente com outras fotos.')); return; } setPct(j.progresso || 0);
+        if (j.status === 'SUCCEEDED') { guardar(r.codigo, null); setT(null); aoCriar(j.url, doServidor(j.medidasCm)); return; } if (j.status === 'FAILED') { guardar(r.codigo, null); setT(null); setErro(new Error(j.erro || 'A criação falhou. Tente com outras fotos.')); return; } setPct(j.progresso || 0);
       } catch (e) { if (++falhas > 5) { if (vivo.current) { setErro(e); setT(null); } return; } }
       id = setTimeout(ver, 6000);
     };
