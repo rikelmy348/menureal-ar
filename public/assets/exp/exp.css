@@ -142,7 +142,7 @@ html:not(.explorando) .ferramentas { bottom: 20px; }
 .regua__trilho :focus-visible { outline: 2.5px solid var(--sobre-fita); outline-offset: -4px; }
 .regua__agulha { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--sobre-fita); pointer-events: none; }
 .regua__agulha::before { content: ""; position: absolute; left: 50%; top: 0; border: 7px solid transparent; border-top: 9px solid var(--sobre-fita); border-bottom: 0; transform: translateX(-50%); }
-.regua__passeio { position: absolute; z-index: 2; left: 0; top: 0; bottom: 0; width: 64px; display: grid; place-items: center; background: linear-gradient(90deg, var(--fita) 62%, color-mix(in srgb, var(--fita) 0%, transparent)); }
+.regua__passeio { position: absolute; z-index: 2; left: 0; top: 0; bottom: 0; width: 80px; padding-left: 12px; display: grid; place-items: center start; background: linear-gradient(90deg, var(--fita) 70%, color-mix(in srgb, var(--fita) 0%, transparent)); }
 .regua__passeio svg { width: 40px; height: 40px; padding: 11px; border-radius: 50%; background: var(--sobre-fita); color: var(--fita); }
 .regua__trilho--graus { scroll-snap-type: none; }
 .regua__trilho--graus ol { padding-inline: calc(50% - var(--passo-graus) / 2); }
