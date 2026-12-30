@@ -1,0 +1,183 @@
+/* =========================================================================
+   Menu Real Vision: base visual
+   Três regras deste sistema:
+   1. A foto é a única coisa colorida. A interface é cinza neutro, como a
+      sala de quem trabalha com fotografia.
+   2. O traço diz a certeza: cheio = visto com clareza; tracejado = precisa
+      de uma pessoa; cheio verde = conferido por uma pessoa.
+   3. Âmbar só aparece onde alguém precisa agir.
+   ========================================================================= */
+@font-face {
+  font-family: "Vision Sans";
+  src: url("../fontes/vision-sans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-stretch: 78% 125%;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --fundo: #1A1B1D;
+  --painel: #222427;
+  --alto: #2B2E31;
+  --linha: #3B3F43;
+  --linha-fraca: #2E3134;
+  --texto: #F3F4F3;
+  --texto-2: #B9BDC1;
+  --texto-3: #979CA1;
+  --voce: #F5BC4B;
+  --voce-fundo: rgba(245, 188, 75, .11);
+  --ok: #84D6BB;
+  --ok-fundo: rgba(132, 214, 187, .11);
+  --alerta: #FF937D;
+  --alerta-fundo: rgba(255, 147, 125, .11);
+  --veu: rgba(10, 11, 12, .72);
+  /* traços sobre a foto: iguais nos dois temas, porque a foto é a mesma */
+  --traco-visto: #FFFFFF;
+  --traco-voce: #FFC44F;
+  --traco-ok: #7FE3C4;
+
+  --raio-p: 6px;
+  --raio: 9px;
+  --raio-g: 16px;
+  --margem: 20px;
+  --fonte: "Vision Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+:root[data-tema="claro"] {
+  color-scheme: light;
+  --fundo: #F2F3F3;
+  --painel: #FFFFFF;
+  --alto: #E9EBEC;
+  --linha: #CDD2D4;
+  --linha-fraca: #E0E3E4;
+  --texto: #1A1B1D;
+  --texto-2: #4B5055;
+  --texto-3: #63696E;
+  --voce: #875000;
+  --voce-fundo: #FFF3DC;
+  --ok: #0A664E;
+  --ok-fundo: #DFF4EC;
+  --alerta: #A82F18;
+  --alerta-fundo: #FDEAE5;
+  --veu: rgba(26, 27, 29, .48);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 84px; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 400 1rem/1.55 var(--fonte);
+  font-feature-settings: "liga", "tnum" 0;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+}
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
+fieldset { border: 0; min-width: 0; }
+ul, ol { list-style: none; }
+img, svg { display: block; }
+img { max-width: 100%; height: auto; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { cursor: default; }
+a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 1px; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--texto); outline-offset: 2px; }
+::selection { background: var(--voce); color: #1A1B1D; }
+
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pular { position: fixed; left: 12px; top: -80px; z-index: 100; background: var(--texto); color: var(--fundo); padding: 12px 18px; border-radius: var(--raio); font-weight: 600; }
+.pular:focus { top: 12px; }
+
+/* ---------- letra ---------- */
+.t-1 { font-size: clamp(1.625rem, 1.35rem + 1.1vw, 2.125rem); font-stretch: 110%; font-weight: 600; line-height: 1.14; letter-spacing: -.022em; text-wrap: balance; }
+.t-2 { font-size: 1.1875rem; font-stretch: 105%; font-weight: 600; line-height: 1.3; letter-spacing: -.012em; }
+.t-3 { font-size: 1rem; font-weight: 600; line-height: 1.4; }
+.t-menor { font-size: .875rem; line-height: 1.5; }
+.t-2a { color: var(--texto-2); }
+.t-3a { color: var(--texto-3); }
+.t-num { font-variant-numeric: tabular-nums; }
+
+.icone { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.icone--g { width: 24px; height: 24px; }
+.icone--p { width: 16px; height: 16px; }
+
+/* ---------- marca ---------- */
+.marca { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--texto); font-weight: 600; font-size: 1.0625rem; font-stretch: 104%; letter-spacing: -.015em; white-space: nowrap; }
+.marca svg { width: 26px; height: 26px; }
+
+/* ---------- botões ---------- */
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 46px; padding: 10px 19px;
+  border-radius: var(--raio); border: 1px solid transparent;
+  font-weight: 600; font-size: .9688rem; line-height: 1.2; text-align: center; text-decoration: none;
+  transition: background-color .14s, border-color .14s, opacity .14s;
+}
+.botao--forte { background: var(--texto); color: var(--fundo); }
+.botao--contorno { border-color: var(--linha); color: var(--texto); }
+.botao--limpo { color: var(--texto-2); padding-inline: 12px; }
+.botao--perigo { background: var(--alerta-fundo); color: var(--alerta); }
+.botao--p { min-height: 38px; padding: 7px 13px; font-size: .875rem; gap: 7px; }
+.botao--g { min-height: 54px; padding: 14px 24px; font-size: 1.0313rem; }
+.botao--largo { width: 100%; }
+.botao:disabled, .botao[aria-disabled="true"] { opacity: .45; }
+@media (hover: hover) {
+  .botao--forte:not(:disabled):hover { background: color-mix(in srgb, var(--texto) 86%, var(--fundo)); }
+  .botao--contorno:not(:disabled):hover { border-color: var(--texto-3); background: var(--painel); }
+  .botao--limpo:not(:disabled):hover { color: var(--texto); background: var(--alto); }
+}
+.botao-icone { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--raio); color: var(--texto-2); }
+@media (hover: hover) { .botao-icone:hover { background: var(--alto); color: var(--texto); } }
+.girando { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: girar .8s linear infinite; }
+@keyframes girar { to { transform: rotate(1turn); } }
+
+/* ---------- certeza: a peça que se repete no produto inteiro ---------- */
+.certeza { display: inline-flex; align-items: center; gap: 6px; font-size: .8125rem; font-stretch: 92%; font-weight: 560; line-height: 1.3; color: var(--texto-2); white-space: nowrap; }
+.certeza::before { content: ""; width: 14px; height: 11px; border-radius: 2px; border: 1.75px solid currentColor; flex: none; }
+.certeza--voce { color: var(--voce); }
+.certeza--voce::before { border-style: dashed; border-width: 1.75px; }
+.certeza--ok { color: var(--ok); }
+.certeza--ok::before { background: linear-gradient(currentColor, currentColor) center / 0 0 no-repeat; }
+
+/* ---------- foto com marcas ---------- */
+.foto-marcada { position: relative; overflow: hidden; background: #111213; border-radius: var(--raio); isolation: isolate; }
+.foto-marcada img { width: 100%; height: 100%; object-fit: cover; }
+.foto-marcada svg.tracos { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.traco { fill: none; stroke-width: 2.25; vector-effect: non-scaling-stroke; stroke-linejoin: round; transition: opacity .2s, stroke .25s; }
+.traco--sombra { stroke: rgba(12, 13, 14, .55); stroke-width: 5; }
+.traco--visto { stroke: var(--traco-visto); }
+.traco--voce { stroke: var(--traco-voce); stroke-dasharray: 8 6; }
+.traco--ok { stroke: var(--traco-ok); }
+.tem-ativa .grupo-traco:not(.ativa) { opacity: .28; }
+.grupo-traco { transition: opacity .2s; }
+.grupo-traco.ativa .traco:not(.traco--sombra) { stroke-width: 3.25; }
+.selo {
+  position: absolute; z-index: 1; min-width: 26px; height: 26px; padding: 0 7px; margin: -1px;
+  display: grid; place-items: center;
+  border-radius: 5px; background: var(--traco-visto); color: #1A1B1D;
+  font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
+  transition: opacity .2s, background-color .25s;
+}
+.selo::after { content: ""; position: absolute; inset: -9px; }
+.selo--voce { background: var(--traco-voce); }
+.selo--ok { background: var(--traco-ok); }
+.selo .icone { width: 15px; height: 15px; stroke-width: 2.75; }
+.tem-ativa .selo:not(.ativa) { opacity: .45; }
+.foto-marcada .selo:focus-visible { outline-color: #fff; }
+
+/* número do item na lista, igual ao selo da foto */
+.numero { flex: none; min-width: 24px; height: 24px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 5px; border: 1.5px solid var(--texto-3); font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; color: var(--texto); }
+.numero--voce { border: 1.5px dashed var(--voce); color: var(--voce); }
+.numero--ok { border-color: var(--ok); color: var(--ok); }
+.numero .icone { width: 14px; height: 14px; stroke-width: 2.6; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* entrada das marcas: a leitura aparece na foto, uma vez */
+.entrando .grupo-traco, .entrando .selo { animation: focar .42s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes focar { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: none; } }
+.entrando .grupo-traco { transform-origin: center; transform-box: fill-box; }

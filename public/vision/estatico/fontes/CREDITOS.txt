@@ -1,0 +1,3 @@
+vision-sans.woff2 é uma versão modificada da fonte Mona Sans (caracteres latinos, pesos de 400 a 700, larguras de 78 a 125).
+Mona Sans: Copyright 2022 The Mona Sans Project Authors (https://github.com/github/mona-sans)
+Licença: SIL Open Font License 1.1 (veja OFL.txt). O nome foi trocado porque "Mona" é um nome reservado.
