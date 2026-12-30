@@ -30,7 +30,12 @@ function Entrar({ aoEntrar }) {
 
 function Avisos() {
   const [a, set] = useState(null);
-  useEffect(() => { let t; const f = (e) => { set({ ...e.detail, id: Date.now() }); clearTimeout(t); t = setTimeout(() => set(null), e.detail.tipo === 'erro' ? 6000 : 3000); }; addEventListener('painel:aviso', f); return () => removeEventListener('painel:aviso', f); }, []);
+  useEffect(() => {
+    let t; const sair = new AbortController(), o = { signal: sair.signal };
+    addEventListener('painel:aviso', (e) => { set({ ...e.detail, id: Date.now() }); clearTimeout(t); t = setTimeout(() => set(null), e.detail.tipo === 'erro' ? 6000 : 3000); }, o);
+    addEventListener('pointerdown', () => set((x) => (x && Date.now() - x.id > 350 ? null : x)), o);       // a pessoa já está fazendo outra coisa: o recado não fica na frente
+    return () => { clearTimeout(t); sair.abort(); };
+  }, []);
   return html`<div class="recados" role="status" aria-live="polite">${a && html`<p key=${a.id} class=${'recado ' + (a.tipo ? 'recado--' + a.tipo : '')}><${Icone} nome=${a.tipo === 'erro' ? 'alerta' : 'certo'} tam=${18}/>${a.texto}</p>`}</div>`;
 }
 

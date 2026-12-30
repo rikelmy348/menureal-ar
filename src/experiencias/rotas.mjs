@@ -24,6 +24,7 @@ import { ErroIA } from '../ia/erros.mjs';
 import { agora, erro, lerCorpo, responder, responderDevagar, responderErro } from './http.mjs';
 
 const LEITURAS_POR_DIA = 300;        // de todas as lojas juntas: uma trava contra conta alta
+const FOTOS_POR_HORA = 200;          // por loja: ninguém enche o armazenamento de propósito
 const metodo = (req, ...aceitos) => { if (!aceitos.includes(req.method)) throw erro(405, 'metodo', 'Use ' + aceitos.join(' ou ') + '.'); };
 
 export default async function experiencias(req, env, ctx) {
@@ -77,6 +78,7 @@ async function uma(req, env, loja, achado) {
 }
 
 async function enviarFoto(req, env, loja, achado) {
+  if (!(await dentroDoLimite(env, 'exp-foto:' + loja.slug, FOTOS_POR_HORA, 36e5))) throw erro(429, 'muitas', 'Muitas fotos em pouco tempo. Espere alguns minutos e continue.');
   let f;
   try { f = await req.formData(); } catch { throw erro(400, 'envio', 'A foto não chegou inteira. Tente de novo.'); }
   const bytes = async (k) => { const x = f.get(k); return x && typeof x !== 'string' ? new Uint8Array(await x.arrayBuffer()) : null; };

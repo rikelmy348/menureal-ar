@@ -62,7 +62,7 @@ async function paginaComPrevia(req, env, caminho) {
   const base = await env.ASSETS.fetch(new Request(new URL('/', url), { headers: req.headers }));
   if (!base.ok || !/text\/html/.test(base.headers.get('content-type') || '')) return base;
   let info = PAGINAS_FIXAS[caminho];
-  let imagem = url.origin + '/assets/og.jpg';
+  let imagem = url.origin + '/assets/og.jpg?v=2';
   if (!info) {
     let loja = null;
     try { if (env.DB) { await garantirEsquema(env); loja = await resumoLoja(env, caminho); } } catch (e) { console.error('previa', e); }

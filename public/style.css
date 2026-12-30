@@ -37,7 +37,7 @@
   --superficie-2: #F4F4F5;   /* campos, áreas de apoio */
   --tinta: #0B0B0C;          /* texto principal */
   --tinta-2: #5F5F68;        /* texto secundário (AA sobre o fundo) */
-  --tinta-3: #8A8A93;        /* rótulos discretos */
+  --tinta-3: #6E6E77;        /* rótulos discretos */
   --verde: #0B0B0C;          /* cor principal (nome antigo mantido): quase preto */
   --verde-2: #000000;
   --sobre-verde: #FFFFFF;
@@ -928,11 +928,12 @@ dialog.confirmar::backdrop { background: rgba(6, 18, 12, .5); }
 
 /* botão flutuante de suporte (página inicial) */
 .suporte-flutuante { position: fixed; z-index: 40; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
-  display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px 12px 14px; border-radius: 999px; background: #25A35A; color: #fff;
+  display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px 12px 14px; border-radius: 999px; background: #1C8147; color: #fff;
   font: 750 15px var(--fonte); text-decoration: none; box-shadow: 0 10px 26px -8px rgba(0, 0, 0, .45); }
 .suporte-flutuante svg { width: 22px; height: 22px; }
-.suporte-flutuante:hover { background: #1E8C4C; }
+.suporte-flutuante:hover { background: #176C3B; }
 .suporte-flutuante[hidden] { display: none; }
+@media (max-width: 899px) { .suporte-flutuante { transition: opacity .25s, visibility .25s; } .suporte-flutuante--sai { opacity: 0; visibility: hidden; } }
 
 /* produto com foto (ainda sem 3D) */
 .card__palco--foto { padding: 0; border: 0; background: var(--palco-b); cursor: pointer; }

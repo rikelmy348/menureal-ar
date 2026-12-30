@@ -208,11 +208,11 @@ export function corpo(d, { link, previa = false, vitrine = false } = {}) {
       <svg class="linha-cota" aria-hidden="true"><path class="linha-cota__halo"/><path class="linha-cota__traco"/></svg>
       <div class="marcas">${s.map((x, i) => (x.ponto ? `<button class="marca" type="button" data-i="${i}" aria-label="Detalhe ${x.n}: ${esc(x.ponto.titulo)}"><i>${x.n}</i></button>` : '')).join('')}</div>
       ${tem3d ? '<div class="tresd" hidden></div>' : ''}
-      <div class="capa"><p class="capa__nome" aria-hidden="true">${nome}</p><div class="capa__preco" aria-hidden="true">${preco(d)}</div><div class="capa__bts">${s.length > 1 ? `<button class="bt bt--explorar" type="button" data-explorar>Explorar${pontos.length ? ` <small>${pontos.length} ${pontos.length === 1 ? 'detalhe' : 'detalhes'}</small>` : ''}</button>` : ''}${comprar ? comprar.replace('bt--acao', 'bt--linha') : ''}</div></div>
+      <div class="capa"><p class="capa__nome${d.produto.nome.length > 30 ? ' capa__nome--longo' : ''}" aria-hidden="true">${nome}</p><div class="capa__preco" aria-hidden="true">${preco(d)}</div><div class="capa__bts">${s.length > 1 ? `<button class="bt bt--explorar" type="button" data-explorar>Explorar${pontos.length ? ` <small>${pontos.length} ${pontos.length === 1 ? 'detalhe' : 'detalhes'}</small>` : ''}</button>` : ''}${comprar ? comprar.replace('bt--acao', 'bt--linha') : ''}</div></div>
       <div class="ferramentas"><button class="redondo" type="button" data-zoom aria-pressed="false" aria-label="Ampliar a foto">${ICONES.ampliar}</button></div>
     </div>
     ${s.length > 1 ? `<nav class="regua" aria-label="Percorrer o produto"><button class="regua__passeio" type="button" data-passeio aria-pressed="false" aria-label="Passeio automático pelos detalhes">${ICONES.tocar}</button>
-      <div class="regua__trilho" data-trilho><ol>${s.map((x, i) => `<li><button type="button" data-i="${i}" tabindex="${i ? -1 : 0}" aria-label="${x.ponto ? `Detalhe ${x.n}: ${esc(x.ponto.titulo)}` : `Foto ${x.foto + 1}${x.legenda ? ': ' + esc(x.legenda) : ''}`}">${x.ponto ? `<b>${x.n}</b><span>${esc(x.ponto.titulo)}</span>` : `<img src="/${esc(d.fotos[x.foto].p)}" alt="" loading="lazy" decoding="async"><span>${esc(x.legenda || (i ? 'Foto ' + (x.foto + 1) : 'O produto'))}</span>`}</button></li>`).join('')}</ol></div>
+      <div class="regua__trilho" data-trilho><ol>${s.map((x, i) => `<li><button type="button" data-i="${i}" tabindex="${i ? -1 : 0}">${x.ponto ? `<b>${x.n}</b> <span>${esc(x.ponto.titulo)}</span>` : `<img src="/${esc(d.fotos[x.foto].p)}" alt="Foto ${x.foto + 1}:" loading="lazy" decoding="async"> <span>${esc(x.legenda || (i ? 'Foto ' + (x.foto + 1) : 'O produto'))}</span>`}</button></li>`).join('')}</ol></div>
       ${tem3d ? '<div class="regua__trilho regua__trilho--graus" data-graus hidden><ol></ol></div>' : ''}<i class="regua__agulha" aria-hidden="true"></i></nav>` : ''}
   </section>
   <div class="coluna"><div class="folha">
@@ -221,7 +221,7 @@ export function corpo(d, { link, previa = false, vitrine = false } = {}) {
   </div></div>
 </main>
 ${a.consultar ? `<dialog class="consulta" aria-labelledby="t-consulta"><form method="dialog"><div class="consulta__topo"><h2 id="t-consulta">Consultar a loja</h2><button class="redondo" value="fechar" aria-label="Fechar" formnovalidate>${ICONES.fechar}</button></div>
-  <p class="consulta__sobre" hidden></p><label for="pergunta">Sua pergunta</label><textarea id="pergunta" rows="4" maxlength="500" placeholder="Escreva o que você quer saber sobre ${nome}"></textarea>
+  <p class="consulta__sobre" hidden></p><label for="pergunta">Sua pergunta</label><textarea id="pergunta" rows="4" maxlength="500" placeholder="Escreva o que você quer saber sobre ${nome}" aria-describedby="falta-pergunta"></textarea><p class="consulta__falta" id="falta-pergunta" role="alert"></p>
   <button class="bt bt--acao" type="submit" value="enviar">Enviar pelo WhatsApp</button><p class="consulta__nota">Abre a conversa com ${esc(d.loja.nome)} no seu WhatsApp, com a pergunta e o link deste produto.</p></form></dialog>` : ''}
 <p class="recado" role="status" aria-live="polite"></p>`;
 }

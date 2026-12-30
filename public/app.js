@@ -7584,6 +7584,8 @@
   (function () {
     var q = $('#land-foto'); if (!q || LOJA) return;
     q.src = '/p/demo-tenis?v=vitrine';
+    // no celular, o botão de suporte sai da frente enquanto a demonstração está na tela
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (l) { $('#btn-suporte').classList.toggle('suporte-flutuante--sai', l[l.length - 1].isIntersecting); }, { threshold: 0.12 }).observe(q);
     $('.lx-foto__abas').addEventListener('click', function (e) {
       var b = e.target.closest('[data-demo]'); if (!b || b.getAttribute('aria-pressed') === 'true') return;
       $$('.lx-foto__abas [data-demo]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });

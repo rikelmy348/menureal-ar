@@ -131,7 +131,7 @@ export function montar(d, link, { previa = false, inicio = 0 } = {}) {
       capa = 0; sairDaCapa.indo = true; document.documentElement.classList.add('explorando');
       if (largo.matches && scrollY < virada()) scrollTo(0, virada());
       aoRolar(); exp.u = area(); exp.comecar(previa ? pedido : 0);
-      if (previa) { exp.raiz.classList.add('pronta'); exp.assentar(pedido, false); } else exp.irPara(pedido, { pessoa: false, dur: 1500 });
+      if (previa) { exp.raiz.classList.add('pronta'); exp.assentar(pedido, false); } else { exp.irPara(pedido, { pessoa: false, dur: 1500 }); setTimeout(() => { if (!signal.aborted && scrollY < 4) chegarAoTexto(pedido); }, 120); }
     } else { aoRolar(); exp.u = area(); exp.comecar(); exp.assentar(0, false); }
     if (previa && !pedido) exp.raiz.classList.add('pronta');
   }
@@ -213,11 +213,11 @@ export function montar(d, link, { previa = false, inicio = 0 } = {}) {
     ouvir($('form', dlg), 'submit', (e) => {
       if (e.submitter && e.submitter.value === 'fechar') return;
       e.preventDefault();
-      const q = campo.value.trim(); if (!q) { campo.focus(); campo.setAttribute('aria-invalid', 'true'); return; }
+      const q = campo.value.trim(); if (!q) { campo.focus(); campo.setAttribute('aria-invalid', 'true'); $('.consulta__falta', dlg).textContent = 'Escreva a pergunta antes de enviar.'; return; }
       const t = mensagem(d, link + (ponto ? '?ponto=' + ponto.id : ''), `Olá! Tenho uma pergunta sobre {produto}${ponto ? ' (' + ponto.titulo + ')' : ''}: ${q}\n{link}`);
       registrar('consultar', d.codigo); open(linkWhatsApp(d.loja.whatsapp, t), '_blank', 'noopener'); dlg.close();
     });
-    ouvir(campo, 'input', () => campo.removeAttribute('aria-invalid'));
+    ouvir(campo, 'input', () => { campo.removeAttribute('aria-invalid'); $('.consulta__falta', dlg).textContent = ''; });
   }
   const contados = new Set();
   function mandar(corpo_) { if (previa || d.demo) return; try { navigator.sendBeacon('/api/evento', JSON.stringify(corpo_)); } catch { /* contagem é opcional */ } }

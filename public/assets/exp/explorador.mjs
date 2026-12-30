@@ -179,7 +179,7 @@ export class Explorador {
     const t = this.trajeto(dom, para), d = this.reduz ? 0 : dur || prende(620 + t.longo * 430, 720, 1650);
     this.ajuste = null;
     this.voo = { de: dom, deI: this.atual, para: i, posDe: this.pos, t0: performance.now(), dur: d, curva, pessoa };
-    this.modo = 'voo';
+    this.modo = 'voo'; this.raiz.classList.add('pronta');               // quem sai antes do fim da abertura também vê as marcas
     if (this.trilho) this.trilho.classList.add('solta');
     if (this.lista[i].foto !== dom.foto && !this.nivel[this.lista[i].foto]) this.carregar(this.lista[i].foto, 1);
     this.pedir();
