@@ -108,9 +108,9 @@ foto → reduzida no aparelho (até 1600 px, sem localização)
 - **Falhas:** cada uma tem código, mensagem simples para quem usa e motivo técnico só para o dono.
   Falha e foto sem leitura não descontam do limite.
 - **IA fora do ar (`ia/saude.mjs`):** chave recusada, conta sem crédito ou modelo não liberado não se resolvem
-  tentando de novo. O site avisa, para de aceitar fotos e volta quando uma análise ou o teste do dono dá certo
-  (ou depois de meia hora, para a próxima pessoa tentar). Sem uso em 24 horas, a limpeza diária faz o mesmo
-  teste do painel, que custa poucos centavos.
+  tentando de novo. O site avisa, para de aceitar fotos e volta quando o teste do dono ou uma análise dá certo.
+  Ele também se testa sozinho: na primeira visita depois de ligar a chave, a cada meia hora enquanto estiver
+  fora (chamada recusada não custa nada) e uma vez por dia se ninguém usou (poucos centavos).
 - **Versão das instruções:** fica gravada em cada análise (`VERSAO` em `ia/instrucoes.mjs`).
 - **Aviso de foto ruim:** luz e nitidez são medidas no próprio aparelho, antes do envio (`foto.mjs`).
 

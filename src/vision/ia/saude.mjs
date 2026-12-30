@@ -2,10 +2,10 @@
    Menu Real Vision: a IA está respondendo?
    Chave recusada, sem crédito ou sem permissão não se resolve tentando de novo:
    nesses casos o site avisa e para de aceitar fotos, em vez de deixar cada
-   pessoa enviar a sua para receber um erro. Volta sozinho: uma análise que dá
-   certo, o teste do dono ou meia hora depois (a próxima pessoa tenta de novo).
+   pessoa enviar a sua para receber um erro. Volta sozinho: com o teste do dono,
+   com uma análise que dá certo ou com o teste que o site refaz a cada meia hora.
    ========================================================================= */
-import { gravarConfig, lerConfig } from '../../lib/banco.mjs';
+import { dentroDoLimite, gravarConfig, lerConfig } from '../../lib/banco.mjs';
 import { agora, texto } from '../http.mjs';
 import { COMO_RESOLVER, DE_CONFIGURACAO, ErroIA } from './erros.mjs';
 import { estadoDaIA, perguntar } from './index.mjs';
@@ -15,8 +15,7 @@ const PAUSA = 30 * 60e3;
 /** 'ligada' | 'desligada' (sem chave) | 'fora' (a última tentativa falhou por chave, crédito ou permissão) */
 export async function situacaoDaIA(env) {
   if (!estadoDaIA(env).ligada) return 'desligada';
-  const f = await lerConfig(env, 'vision_ia_fora');
-  return f && Date.now() - Date.parse(f.em) < PAUSA ? 'fora' : 'ligada';
+  return (await lerConfig(env, 'vision_ia_fora')) ? 'fora' : 'ligada';
 }
 /** Anota o resultado de uma chamada: código da falha, ou vazio quando deu certo. */
 export async function anotarSaude(env, codigo = '') {
@@ -50,6 +49,17 @@ export async function testar(env) {
   }
   await gravarConfig(env, 'vision_teste_ia', teste);
   return teste;
+}
+
+/**
+ * Teste por conta própria, em segundo plano, quando alguém abre o site: na primeira vez no ar (para saber
+ * se a chave funciona antes que uma pessoa envie foto) e, depois de uma falha, no máximo a cada meia hora.
+ */
+export async function conferirSozinho(env) {
+  if (!estadoDaIA(env).ligada) return;
+  const fora = await lerConfig(env, 'vision_ia_fora');
+  const precisa = fora ? Date.now() - Date.parse(fora.em) > PAUSA : !(await lerConfig(env, 'vision_teste_ia'));
+  if (precisa && (await dentroDoLimite(env, 'vision:teste-sozinho', 1, PAUSA))) await testar(env);
 }
 
 /** Uma vez por dia (cron): se ninguém usou a IA nas últimas 24 horas, faz o teste (poucos centavos). */

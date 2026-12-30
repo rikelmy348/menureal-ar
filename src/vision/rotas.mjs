@@ -8,7 +8,7 @@ import { garantirEsquemaVision, limparVencidos, registrarErro } from './banco.mj
 import { ErroVision, exigirMesmaOrigem, responder, responderErro } from './http.mjs';
 import { lerSessao } from './sessao.mjs';
 import { ErroIA } from './ia/erros.mjs';
-import { situacaoDaIA, verificacaoDiaria } from './ia/saude.mjs';
+import { conferirSozinho, situacaoDaIA, verificacaoDiaria } from './ia/saude.mjs';
 import { ORDEM, aplicarPlano, lerPlanos } from './planos.mjs';
 import { SETORES } from './setores.mjs';
 import { provedorPorNome } from './pagamentos/index.mjs';
@@ -21,8 +21,9 @@ import * as relatorios from './relatorios.mjs';
 import * as dono from './dono.mjs';
 
 /** Informações públicas para a página inicial e o cadastro. */
-async function estado(req, env) {
+async function estado(req, env, { ctx }) {
   const planos = await lerPlanos(env), ia = await situacaoDaIA(env);
+  if (ctx && ctx.waitUntil) ctx.waitUntil(conferirSozinho(env).catch((e) => console.error('vision: teste da IA', e)));
   return responder({ ia: ia === 'ligada', iaSituacao: ia, planos: ORDEM.map((id) => planos[id]), segmentos: Object.entries(SETORES).map(([id, s]) => ({ id, nome: s.nome })), suporte: await empresa.telefoneDoSuporte(env) });
 }
 

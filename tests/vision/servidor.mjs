@@ -22,7 +22,7 @@ export async function iniciarSite(vars = {}) {
   const base = 'http://127.0.0.1:' + porta;
   const parar = async () => { try { process.kill(-p.pid, 'SIGKILL'); } catch { /* já saiu */ } await new Promise((r) => setTimeout(r, 200)); rmSync(pasta, { recursive: true, force: true }); };
   for (let i = 0; i < 120; i++) {
-    try { const r = await fetch(base + '/api/vision/estado'); if (r.ok) return { base, parar, log: () => log }; } catch { /* ainda subindo */ }
+    try { const r = await fetch(base + '/api/vision/eu'); if (r.status === 401) return { base, parar, log: () => log }; } catch { /* ainda subindo */ }
     if (p.exitCode !== null) break;
     await new Promise((r) => setTimeout(r, 500));
   }

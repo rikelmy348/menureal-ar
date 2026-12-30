@@ -19,6 +19,20 @@ before(async () => {
 });
 after(async () => { if (site) await site.parar(); if (ia) await ia.parar(); });
 
+test('na primeira visita o site descobre sozinho se a chave da IA funciona', async () => {
+  const situacao = async () => (await api('GET', '/api/vision/estado')).dados.iaSituacao;
+  ia.estado.modo = 'chave_invalida';
+  assert.equal(await situacao(), 'ligada', 'ainda não sabe, e não faz a visita esperar');
+  for (let i = 0; i < 40 && (await situacao()) !== 'fora'; i++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal(await situacao(), 'fora');
+  const pedidos = ia.estado.pedidos.length;
+  await situacao(); await new Promise((r) => setTimeout(r, 300));
+  assert.equal(ia.estado.pedidos.length, pedidos, 'não repete o teste a cada visita');
+  ia.estado.modo = 'normal';
+  const { dados } = await api('POST', '/api/vision/dono/testar-ia', {}, { origin: site.base, 'x-menureal-codigo': CODIGO_DONO });
+  assert.equal(dados.teste.ok, true); assert.equal(await situacao(), 'ligada');
+});
+
 test('cadastro, login e catálogo da loja continuam funcionando', async () => {
   const c = await api('POST', '/api/cadastro', LOJA);
   assert.equal(c.status, 200); assert.equal(c.dados.slug, LOJA.slug); assert.ok(c.dados.codigo);
