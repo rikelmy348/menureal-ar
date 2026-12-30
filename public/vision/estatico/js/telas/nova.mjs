@@ -15,12 +15,12 @@ export function Nova({ app, busca }) {
   const [modulo, setModulo] = useState(ORDEM_MODULOS.includes(busca.get('tipo')) ? busca.get('tipo') : 'auto');
   const [foto, setFoto] = useState(null), [preparando, setPreparando] = useState(false);
   const [contexto, setContexto] = useState(''), [erro, setErro] = useState(null), [enviando, setEnviando] = useState(false);
-  const [anterior, setAnterior] = useState(null), [ia, setIa] = useState(true), [sobre, setSobre] = useState(false);
+  const [anterior, setAnterior] = useState(null), [ia, setIa] = useState('ligada'), [sobre, setSobre] = useState(false);
   const [escolher, setEscolher] = useState(false);
   const camera = useRef(null), galeria = useRef(null);
   const uso = app.eu.uso;
 
-  useEffect(() => { api('estado').then((d) => setIa(d.ia)).catch(() => { /* o envio avisa */ }); app.recarregarEu().catch(() => { /* idem */ }); }, []);
+  useEffect(() => { api('estado').then((d) => setIa(d.iaSituacao)).catch(() => { /* o envio avisa */ }); app.recarregarEu().catch(() => { /* idem */ }); }, []);
   useEffect(() => { if (comparar) api('analises/' + comparar).then((d) => setAnterior(d.analise)).catch(setErro); }, [comparar]);
   useEffect(() => () => { if (foto) URL.revokeObjectURL(foto.url); }, [foto]);
 
@@ -52,7 +52,7 @@ export function Nova({ app, busca }) {
   if (app.eu.papel === 'leitura') return html`<div class="tela"><h1 class="t-1">Nova análise</h1><${Aviso}>Seu acesso nesta empresa é só para consulta. Peça a um administrador para liberar o envio de fotos.<//></div>`;
   return html`<div class="tela nova">
     <h1 class="t-1">${comparar ? 'Comparar com uma foto nova' : 'Nova análise'}</h1>
-    ${!ia && html`<${Aviso}><strong>A análise com IA ainda não está ligada.</strong> <a href="/vision/demonstracao">Veja a demonstração</a> enquanto isso.<//>`}
+    ${ia !== 'ligada' && html`<${Aviso}><strong>${ia === 'fora' ? 'A análise com IA está fora do ar no momento.' : 'A análise com IA ainda não está ligada.'}</strong> <a href="/vision/demonstracao">Veja a demonstração</a> enquanto isso.<//>`}
     ${semVaga && html`<${Aviso}>${uso.situacao === 'vencido' ? 'O plano venceu em ' + dataCurta(uso.ate) + '.' : uso.situacao === 'suspenso' ? 'O acesso desta empresa está suspenso.' : uso.porMes ? 'As análises deste mês acabaram. O limite renova em ' + dataCurta(uso.renovaEm) + '.' : 'As análises da avaliação acabaram.'} <a href="/vision/app/plano">Ver planos</a><//>`}
     ${anterior && html`<div class="nova__antes"><img src=${'/api/vision/analises/' + anterior.id + '/foto?mini'} alt="Foto anterior" width="96" height="72"/><p><strong>${anterior.titulo}</strong><span class="t-menor t-2a">Foto de ${dataCurta(anterior.criadaEm)}. Tire a nova do mesmo ângulo, se puder.</span></p></div>`}
 
@@ -81,7 +81,7 @@ export function Nova({ app, busca }) {
         <div class="campo"><label for="contexto">O que a IA precisa saber? <span class="t-3a">(opcional)</span></label>
           <textarea class="entrada" id="contexto" rows="2" maxlength="500" placeholder="Ex.: bomba da casa de máquinas, faz barulho desde ontem" value=${contexto} onInput=${(e) => setContexto(e.target.value)} disabled=${enviando}></textarea></div>
         <${ErroGeral} erro=${erro}/>
-        <div class="nova__enviar"><${Botao} tipo="forte" tam="g" largo ocupado=${enviando} disabled=${semVaga || !ia} onClick=${enviar}>${enviando ? 'Enviando a foto' : 'Analisar'}<//>
+        <div class="nova__enviar"><${Botao} tipo="forte" tam="g" largo ocupado=${enviando} disabled=${semVaga || ia !== 'ligada'} onClick=${enviar}>${enviando ? 'Enviando a foto' : 'Analisar'}<//>
           <p class="t-menor t-3a">${uso.analises.restantes > 0 ? (uso.analises.restantes === 1 ? 'Resta 1 análise' : 'Restam ' + plural(uso.analises.restantes, 'análise', 'análises')) + (uso.porMes ? ' neste mês.' : ' na avaliação.') : ''}</p></div>
       </div></div>`}
     ${!foto && html`<${ErroGeral} erro=${erro}/>`}

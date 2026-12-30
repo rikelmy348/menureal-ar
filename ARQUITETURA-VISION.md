@@ -63,7 +63,8 @@ public/vision/              navegador
   estatico/js/resultado.mjs foto marcada, conferência guiada, correções
   estatico/js/pdf.mjs       relatório em PDF, montado no aparelho
   estatico/css/             base.css (cores, letra, peças), inicial.css, app.css
-tests/vision/               testes automáticos
+tests/vision/               testes automáticos do Vision
+tests/menureal3d.test.mjs   confere que as lojas do MenuReal 3D continuam funcionando ao lado do Vision
 ```
 
 ## 3. Dados
@@ -106,7 +107,12 @@ foto → reduzida no aparelho (até 1600 px, sem localização)
   todo problema aparente e tudo que não está nítido pede confirmação humana.
 - **Falhas:** cada uma tem código, mensagem simples para quem usa e motivo técnico só para o dono.
   Falha e foto sem leitura não descontam do limite.
+- **IA fora do ar (`ia/saude.mjs`):** chave recusada, conta sem crédito ou modelo não liberado não se resolvem
+  tentando de novo. O site avisa, para de aceitar fotos e volta quando uma análise ou o teste do dono dá certo
+  (ou depois de meia hora, para a próxima pessoa tentar). Sem uso em 24 horas, a limpeza diária faz o mesmo
+  teste do painel, que custa poucos centavos.
 - **Versão das instruções:** fica gravada em cada análise (`VERSAO` em `ia/instrucoes.mjs`).
+- **Aviso de foto ruim:** luz e nitidez são medidas no próprio aparelho, antes do envio (`foto.mjs`).
 
 ### Módulos
 
@@ -155,7 +161,7 @@ Sem chave de IA, o Vision diz que a análise está desligada, não aceita envio 
 npm ci
 printf 'MENUREAL_CODIGO=um-codigo-local\nANTHROPIC_API_KEY=sua-chave\n' > .dev.vars   # não vai para o GitHub
 npm run dev        # http://localhost:8787 (banco e arquivos locais)
-npm test           # sobe o site com uma IA simulada, só para os testes
+npm test           # sobe o site com uma IA simulada, só para os testes (cerca de 1 minuto)
 ```
 
 Publicar: enviar para a branch `main` no GitHub. A Cloudflare monta e publica. As tabelas são criadas no
@@ -185,6 +191,8 @@ Depois de publicar: abra `/vision/dono`, toque em **Testar a IA agora** e confir
   processar em segundo plano, o próximo passo é usar Cloudflare Workflows ou Queues.
 - **KV gratuito:** 1 GB no total (umas 2.500 fotos, divididas com os arquivos 3D das lojas) e mil gravações por
   dia (cada foto usa duas). Perto disso, ligue o R2 (seção 9).
+- **Processamento gratuito:** o plano grátis dá 10 ms de processador por pedido (esperar a IA não conta). Preparar
+  uma foto gastou de 4 a 6 ms nos testes. Se aparecer o erro 1102 da Cloudflare, é hora do plano pago do Workers.
 - **Código do dono:** é o mesmo do MenuReal 3D. O painel do Vision trava depois de 10 códigos errados, mas as rotas
   antigas do 3D não têm essa trava. Use um código longo (20 letras e números ou mais).
 - **Caixas aproximadas:** a posição das marcas vem do modelo e pode variar alguns pixels.

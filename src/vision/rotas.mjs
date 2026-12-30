@@ -8,7 +8,7 @@ import { garantirEsquemaVision, limparVencidos, registrarErro } from './banco.mj
 import { ErroVision, exigirMesmaOrigem, responder, responderErro } from './http.mjs';
 import { lerSessao } from './sessao.mjs';
 import { ErroIA } from './ia/erros.mjs';
-import { estadoDaIA } from './ia/index.mjs';
+import { situacaoDaIA, verificacaoDiaria } from './ia/saude.mjs';
 import { ORDEM, aplicarPlano, lerPlanos } from './planos.mjs';
 import { SETORES } from './setores.mjs';
 import { provedorPorNome } from './pagamentos/index.mjs';
@@ -22,8 +22,8 @@ import * as dono from './dono.mjs';
 
 /** Informações públicas para a página inicial e o cadastro. */
 async function estado(req, env) {
-  const planos = await lerPlanos(env);
-  return responder({ ia: estadoDaIA(env).ligada, planos: ORDEM.map((id) => planos[id]), segmentos: Object.entries(SETORES).map(([id, s]) => ({ id, nome: s.nome })), suporte: await empresa.telefoneDoSuporte(env) });
+  const planos = await lerPlanos(env), ia = await situacaoDaIA(env);
+  return responder({ ia: ia === 'ligada', iaSituacao: ia, planos: ORDEM.map((id) => planos[id]), segmentos: Object.entries(SETORES).map(([id, s]) => ({ id, nome: s.nome })), suporte: await empresa.telefoneDoSuporte(env) });
 }
 
 /** Aviso do meio de pagamento (webhook). Só existe quando houver um provedor ligado. */
@@ -112,4 +112,5 @@ export async function manutencaoVision(env) {
   await garantirEsquemaVision(env);
   await limparVencidos(env);
   await empresa.continuarApagando(env);
+  await verificacaoDiaria(env);
 }

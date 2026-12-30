@@ -8,8 +8,9 @@ import { dentroDoLimite, gravarConfig, lerConfig, mesBrasil, passouDoLimite } fr
 import { emailConfigurado } from '../lib/resumo.mjs';
 import { ErroVision, agora, lerJson, responder, sha256, texto } from './http.mjs';
 import { ORDEM, aplicarPlano, gravarLimites, lerPlanos, situacao } from './planos.mjs';
-import { estadoDaIA, perguntar } from './ia/index.mjs';
-import { COMO_RESOLVER, ErroIA } from './ia/erros.mjs';
+import { estadoDaIA } from './ia/index.mjs';
+import { COMO_RESOLVER } from './ia/erros.mjs';
+import { situacaoDaIA, testar } from './ia/saude.mjs';
 import { TETO_DIA } from './analises.mjs';
 import { registrarErro } from './banco.mjs';
 import { provedorDePagamento } from './pagamentos/index.mjs';
@@ -52,7 +53,7 @@ export async function resumoDoDono(req, env) {
   ])).map((r) => r.results);
   const planos = await lerPlanos(env);
   return responder({
-    ia: { ...estadoDaIA(env), ultimoTeste: await lerConfig(env, 'vision_teste_ia') },
+    ia: { ...estadoDaIA(env), situacao: await situacaoDaIA(env), ultimoTeste: await lerConfig(env, 'vision_teste_ia') },
     email: emailConfigurado(env), pagamento: Boolean(provedorDePagamento(env)),
     paginaInicial: (await lerConfig(env, 'pagina_inicial')) === '3d' ? '3d' : 'vision',
     tetoDia: Number(await lerConfig(env, 'vision_teto_dia')) || TETO_DIA,
@@ -113,32 +114,11 @@ export async function acaoDoDono(req, env) {
   throw new ErroVision(400, 'acao_invalida', 'Ação desconhecida.');
 }
 
-/** Teste real: manda uma imagem pequena (um círculo vermelho) para os dois modelos (o que analisa e o que escolhe o tipo) e confere a resposta. */
+/** O botão "Testar a IA agora". */
 export async function testarIA(req, env) {
   await exigirDono(req, env);
   if (!(await dentroDoLimite(env, 'vision:teste-ia', 20, 36e5))) throw new ErroVision(429, 'muitos_testes', 'Muitos testes nesta hora. Espere um pouco.', { esperar: 600 });
-  const inicio = Date.now();
-  let teste, parte = '';
-  const pedir = (rapido) => perguntar(env, {
-    imagens: [{ tipo: 'image/png', largura: 256, altura: 256, base64: CIRCULO }], rapido, maxTokens: 4000, tempo: 45_000, tempoTotal: 60_000,
-    esquema: { type: 'object', properties: { forma: { type: 'string', enum: ['circulo', 'quadrado', 'triangulo', 'outra'] }, cor: { type: 'string', enum: ['vermelho', 'azul', 'verde', 'outra'] } }, required: ['forma', 'cor'], additionalProperties: false },
-    montar: () => ({ sistema: 'Responda só com o que aparece na imagem.', texto: 'Qual é a forma e a cor da figura?' }),
-    conferir: (x) => { if (!x || !x.forma) throw new ErroIA('resposta_invalida', 'teste sem resposta'); return x; }
-  });
-  try {
-    const r = await pedir(false);
-    const segundos = Math.round((Date.now() - inicio) / 100) / 10;
-    parte = 'O modelo principal funciona, mas o que reconhece o tipo da foto falhou. ';
-    const rapido = await pedir(true);
-    const viu = String(r.resultado.forma).toLowerCase() === 'circulo' && String(r.resultado.cor).toLowerCase() === 'vermelho';
-    teste = { ok: true, viu, provedor: r.provedor, modelo: r.modelo, modeloRapido: rapido.modelo, segundos, em: agora(),
-      avisos: [...r.falhas, ...rapido.falhas].map((f) => ({ codigo: f.codigo, mensagem: texto(f.tecnico, 300), resolver: COMO_RESOLVER[f.codigo] || '' })) };
-  } catch (e) {
-    if (!(e instanceof ErroIA)) throw e;
-    await registrarErro(env, { onde: 'teste da IA', codigo: e.codigo, mensagem: e.tecnico });
-    teste = { ok: false, codigo: e.codigo, mensagem: texto(e.tecnico, 300) || e.message, resolver: parte + (COMO_RESOLVER[e.codigo] || ''), em: agora() };
-  }
-  await gravarConfig(env, 'vision_teste_ia', teste);
+  const teste = await testar(env);
+  if (!teste.ok) await registrarErro(env, { onde: 'teste da IA', codigo: teste.codigo, mensagem: teste.mensagem });
   return responder({ teste });
 }
-const CIRCULO = 'iVBORw0KGgoAAAANSUhEUgAAAQAAAAEAAQMAAABmvDolAAAABlBMVEX////WKCi0LpysAAACIUlEQVR42u1YQU7EMAxM0koUCYly40b5SfYn+xN4Wp/AE3rk2AOHCpWaA7uNm4zbRHT3APEpu54d22NHq1ipbNmyZcuWLd2IXlf9L0S05r8hIuo3CNYoCiIiok4EPP0ARv6d4R+OJyKJQNPJ2rUa/Dp4iMfz4U4AHOdqNlJYJGHgsYEM945hgD+r3bGEgCPTHB65PLoNGTTPx67puNTSMVQcXQFAzQElADR4CgzOS4Myl0Mw12lglYzPwNljGRkg/6ImA2VgHw2UgREaYUak3EIzQv90IJR/Wc5KGayTY4zOIQA2nqP0AXVqiMp3VB6g9gFlaogmujwJGFwlHctQCL2auxWbgw49Nq0KgGvSGMrQU6dO9QagCj3VziHq0FPuHGIT0KR06UI5gP8Hfe0cLgkopJt3vnt/o8wM2Hlg0MU4/D0dwL2ga+cAnhTTtXMAL6Nx5xBD6Bl2DjGGnj6NYQo9XRoDeEK2iVcvvHuHRKFaYajjGTphJOMZemGgZsAgjEN8iFHo9gyYhGbGhyChmeylZmGvXIgWtyJh7DvcCgfosdIOMGClHWDEQjrAhIV0AMI68Ze7RToxHVqoEwN0UAYG6KEMDDBAGRjgkwPeAIBglYuNigVVglWRty4yCpWBAR/u+A4Bk0KiFXBl8Ly60PJWWin7qM9QR3/1ZFdTwFu1zb1csZwjq5RSDyplN7hM8ktZpW7Vb/aT2bJly5btf9o36GDSYgNF3kYAAAAASUVORK5CYII=';

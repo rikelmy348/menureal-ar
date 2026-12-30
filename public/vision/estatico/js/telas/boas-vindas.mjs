@@ -25,7 +25,7 @@ export function BoasVindas({ app }) {
         <li><span class="amostra-p amostra-p--ok"><${Icone} nome="certo"/></span><div><strong>Verde</strong><p>Uma pessoa já conferiu.</p></div></li></ul>
         <p class="t-2a">A análise descreve o que aparece na foto. Diagnóstico e laudo continuam sendo trabalho de um profissional.</p>`, botao: 'Entendi' },
     { titulo: 'O que dá para fotografar', corpo: html`<ul class="lista-modulos">${ORDEM_MODULOS.map((id) => html`<li key=${id}><${Icone} nome=${id}/><div><strong>${MODULOS[id].tema}</strong><p>${MODULOS[id].devolve.join(', ').toLowerCase().replace(/^./, (c) => c.toUpperCase())}.</p></div></li>`)}</ul>
-        <p class="t-2a">Não precisa escolher: a IA reconhece o tipo pela foto.</p>${!ia && html`<p class="aviso aviso--voce"><${Icone} nome="alerta"/><span>A análise com IA ainda está em ativação. Enquanto isso, veja a demonstração.</span></p>`}`, botao: ia ? 'Fazer a primeira análise' : 'Ver a demonstração' }
+        <p class="t-2a">Não precisa escolher: a IA reconhece o tipo pela foto.</p>${!ia && html`<p class="aviso aviso--voce"><${Icone} nome="alerta"/><span>A análise com IA não está disponível agora. Enquanto isso, veja a demonstração.</span></p>`}`, botao: ia ? 'Fazer a primeira análise' : 'Ver a demonstração' }
   ];
   const p = passos[passo], total = codigo ? 3 : 2, atual = codigo ? passo + 1 : passo;
   return html`<main class="acesso" id="conteudo" tabindex="-1"><${Marca} href="/vision/app"/>

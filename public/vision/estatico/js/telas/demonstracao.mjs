@@ -34,7 +34,7 @@ export function Demonstracao({ app, busca }) {
   const [estados, setEstados] = useState({});
   const [rel, setRel] = useState(null);
   const ex = EXEMPLOS[modulo], r = estados[modulo] || ex.resultado;
-  useEffect(() => { scrollTo(0, 0); }, [modulo]);
+  useEffect(() => { scrollTo(0, 0); const aba = document.querySelector('.subabas [aria-current]'); if (aba) aba.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [modulo]);
   const corrigir = async (d) => { const n = aplicar(r, ex.resultado, d); setEstados((e) => ({ ...e, [modulo]: n })); return { resultado: n }; };
   const gerar = () => {
     const limpo = structuredClone(r);

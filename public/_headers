@@ -1,0 +1,9 @@
+# Arquivos fixos do Menu Real Vision (as páginas e a API têm os próprios cabeçalhos, no Worker)
+/vision/estatico/*
+  X-Content-Type-Options: nosniff
+
+/vision/estatico/fontes/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/vision/estatico/img/*
+  Cache-Control: public, max-age=86400

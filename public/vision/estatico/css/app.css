@@ -139,7 +139,7 @@ select.entrada { padding-right: 40px; background-image: url("data:image/svg+xml,
 .tela { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; min-width: 0; }
 .cabeca-tela { display: grid; gap: 16px; } .cabeca-tela p { max-width: 38rem; margin-top: 8px; }
 .cabeca-lista { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; min-height: 40px; }
-.cabeca-lista a { color: var(--texto-2); font-size: .9375rem; }
+.cabeca-lista a { color: var(--texto-2); font-size: .9375rem; } .cabeca-lista .botao--limpo { margin-inline: -12px; }
 .acoes-linha { display: flex; flex-wrap: wrap; gap: 8px; }
 .lista { display: grid; min-width: 0; }
 .lista > li { border-bottom: 1px solid var(--linha-fraca); min-width: 0; } .parte > .lista > li:last-child { border-bottom: 0; }

@@ -48,7 +48,7 @@ export const EXEMPLOS = {
         ca('Material da prateleira', 'Parece metal pintado de branco', 'estimativa', 'media')
       ],
       observacoes: [
-        { tipo: 'espaco_vazio', titulo: 'Vão entre o café e a geleia', visto: 'No nível do meio há um trecho sem produto, com largura de uns três pacotes de café.', significado: 'Falta reposição, ou o espaço foi deixado de propósito.', prioridade: 'alta', confianca: 'alta', confirmar: true, caixa: cx(674, 410, 1000, 692) },
+        { tipo: 'espaco_vazio', titulo: 'Vão entre o café e a geleia', visto: 'No nível do meio há um trecho sem produto, com largura de uns três pacotes de café.', significado: 'Falta de reposição, ou um espaço deixado de propósito.', prioridade: 'alta', confianca: 'alta', confirmar: true, caixa: cx(674, 410, 1000, 692) },
         { tipo: 'desalinhamento', titulo: 'Pacote de café deitado', visto: 'O último pacote da fileira está tombado de lado, na beira do vão.', significado: '', prioridade: 'media', confianca: 'alta', confirmar: false, caixa: cx(508, 545, 670, 654) },
         { tipo: 'etiqueta', titulo: 'Etiqueta da geleia torta', visto: 'A etiqueta de R$ 12,40 está inclinada no trilho, mas dá para ler.', significado: '', prioridade: 'baixa', confianca: 'alta', confirmar: true, caixa: cx(1230, 700, 1336, 752) },
         { tipo: 'exposicao', titulo: 'Pilha de molho incompleta', visto: 'A segunda camada de latas tem cinco unidades, contra sete na de baixo.', significado: 'Só o consumo do dia.', prioridade: 'baixa', confianca: 'media', confirmar: true, caixa: cx(1160, 845, 1416, 1076) }
@@ -133,7 +133,7 @@ export const EXEMPLOS = {
       caracteristicas: [ca('Piso', 'Tábuas com aparência de madeira', 'estimativa', 'media'), ca('Luz', 'Natural, vinda da esquerda'), ca('Paredes', 'Claras, em tom de creme')],
       observacoes: [
         { tipo: 'circulacao', titulo: 'Caixas no meio da passagem', visto: 'Três caixas de papelão ocupam o piso do lado direito, na frente da luminária.', significado: '', prioridade: 'alta', confianca: 'alta', confirmar: false, caixa: cx(970, 653, 1384, 1196) },
-        { tipo: 'risco_aparente', titulo: 'Fio solto no chão', visto: 'Um fio preto atravessa o piso, do canto direito até a frente da sala.', significado: 'Alguém pode tropeçar.', prioridade: 'alta', confianca: 'alta', confirmar: true, caixa: cx(528, 838, 1598, 1198) },
+        { tipo: 'risco_aparente', titulo: 'Fio solto no chão', visto: 'Um fio preto atravessa o piso, do canto direito até a frente da sala.', significado: 'Causa de tropeço para quem passa.', prioridade: 'alta', confianca: 'alta', confirmar: true, caixa: cx(528, 838, 1598, 1198) },
         { tipo: 'conservacao', titulo: 'Mancha na parede, perto do rodapé', visto: 'Há uma mancha amarelada de borda irregular no canto direito da parede do fundo.', significado: 'Umidade ou infiltração. Só uma avaliação no local confirma.', prioridade: 'media', confianca: 'alta', confirmar: true, caixa: cx(1212, 508, 1598, 796) },
         { tipo: 'organizacao', titulo: 'Quadro torto', visto: 'O quadro da direita está inclinado em relação ao outro.', significado: '', prioridade: 'baixa', confianca: 'alta', confirmar: false, caixa: cx(822, 198, 978, 408) }
       ],
@@ -177,7 +177,7 @@ export const EXEMPLOS = {
       observacoes: [
         { tipo: 'defeito_aparente', titulo: 'Marca escura na ponta do solado', visto: 'Há uma marca escura e irregular no lado branco do solado, perto do bico.', significado: 'Sujeira ou sinal de uso.', prioridade: 'alta', confianca: 'media', confirmar: true, caixa: cx(1114, 836, 1294, 914) },
         { tipo: 'detalhe', titulo: 'Palavra em relevo no solado', visto: 'Perto do calcanhar aparece "FOAM" em relevo, na cor do próprio solado.', significado: '', prioridade: 'media', confianca: 'alta', confirmar: false, caixa: cx(392, 722, 588, 802) },
-        { tipo: 'apresentacao', titulo: 'Fundo com outros objetos', visto: 'Atrás do tênis aparecem uma caixa de papelão e um vaso, desfocados.', significado: 'Um fundo liso destaca mais o produto no anúncio.', prioridade: 'baixa', confianca: 'alta', confirmar: false, caixa: cx(118, 158, 712, 448) }
+        { tipo: 'apresentacao', titulo: 'Fundo com outros objetos', visto: 'Atrás do tênis aparecem uma caixa de papelão e um vaso, desfocados.', significado: 'Distração no anúncio. Um fundo liso destaca mais o produto.', prioridade: 'baixa', confianca: 'alta', confirmar: false, caixa: cx(118, 158, 712, 448) }
       ],
       perguntas: [{ pergunta: 'O tênis é novo?', motivo: 'Muda a leitura da marca no solado e o texto do anúncio.' }, { pergunta: 'Quais tamanhos estão disponíveis?', motivo: 'A numeração não aparece na foto.' }],
       limites: ['Numeração e marca do fabricante.', 'O outro pé, a parte de baixo e o interior.', 'Composição exata dos materiais.'],

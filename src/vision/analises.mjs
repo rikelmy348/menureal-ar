@@ -8,7 +8,8 @@ import { exigirVaga } from './planos.mjs';
 import { registrarErro } from './banco.mjs';
 import { apagarFotos, chaveDaFoto, conferirFoto, guardar, lerCabecalho, lerFoto, MAX_FOTO, MAX_MINI, paraBase64, responderFoto, semMetadados } from './imagens.mjs';
 import { ehModulo, MODULOS, ESCOLHA_DO_MODULO } from './modulos/index.mjs';
-import { perguntar, provedoresAtivos } from './ia/index.mjs';
+import { perguntar } from './ia/index.mjs';
+import { anotarSaude, situacaoDaIA } from './ia/saude.mjs';
 import { ErroIA } from './ia/erros.mjs';
 import { ESQUEMA_ESCOLHA, conferirAnalise, conferirEscolha, montarEsquema } from './ia/esquema.mjs';
 import { montarAnalise, VERSAO } from './ia/instrucoes.mjs';
@@ -19,6 +20,11 @@ const PARADA = 4 * 60e3;         // sem novidade por 4 minutos: a análise foi i
 export const TETO_DIA = 300;     // análises por dia em toda a plataforma (protege a conta de IA); o dono muda no painel
 const JUNTAS = 4;                // análises ao mesmo tempo por empresa: também impede passar do limite com pedidos simultâneos
 
+async function exigirIA(env) {
+  const s = await situacaoDaIA(env);
+  if (s === 'desligada') throw new ErroIA('nao_configurada');
+  if (s === 'fora') throw new ErroVision(503, 'ia_fora', 'A análise com IA está fora do ar no momento. Já registramos o erro. Tente de novo mais tarde.');
+}
 export async function buscarAnalise(env, empresaId, id) {
   const a = await env.DB.prepare('SELECT * FROM vision_analises WHERE id = ? AND empresa_id = ?').bind(id, empresaId).first();
   if (!a) throw new ErroVision(404, 'nao_encontrada', 'Análise não encontrada.');
@@ -33,7 +39,7 @@ export const lerResultado = (t) => { try { return t ? JSON.parse(t) : null; } ca
 // ---------------------------------------------------------------------------
 export async function enviarAnalise(req, env, { sessao }) {
   exigir(sessao, 'analisar');
-  if (!provedoresAtivos(env).length) throw new ErroIA('nao_configurada');
+  await exigirIA(env);
   await exigirVaga(env, sessao.empresa);
   if (!(await dentroDoLimite(env, 'vision:enviar:' + sessao.empresa.id, 60, 36e5))) throw new ErroVision(429, 'muitos_envios', 'Muitas fotos enviadas nesta hora. Espere um pouco e tente de novo.', { esperar: 600 });
   if (Number(req.headers.get('content-length') || 0) > MAX_FOTO + MAX_MINI + 20_000) throw new ErroVision(413, 'foto_grande', 'A foto passou de 4 MB. Envie uma versão menor.');
@@ -165,6 +171,7 @@ async function executar(env, sessao, a) {
     gasto.provedor = r.provedor; gasto.modelo = r.modelo;
     for (const f of r.falhas) await registrarErro(env, { empresaId: a.empresa_id, onde: 'ia', codigo: f.codigo, mensagem: f.tecnico + ' (resolvido na nova tentativa)' });
     await marcarEtapa(env, a.id, 'conferindo');
+    await anotarSaude(env);
 
     const analisavel = r.resultado.foto.analisavel;
     const json = JSON.stringify(r.resultado);
@@ -182,6 +189,7 @@ async function executar(env, sessao, a) {
       .bind(conhecido ? e.codigo : 'erro_interno', conhecido ? e.message : 'Algo deu errado do nosso lado. Já registramos o erro. Tente de novo.', agora(), a.id)];
     if (gasto.entrada || gasto.saida) comandos.push(consumo(env, a, modulo, 0, gasto));
     await env.DB.batch(comandos);
+    if (daIA) await anotarSaude(env, e.codigo);
     const falhas = (daIA && e.falhas) || [{ codigo: conhecido ? e.codigo : 'erro_interno', tecnico: (daIA && e.tecnico) || (e && e.message) }];
     for (const f of falhas) await registrarErro(env, { empresaId: a.empresa_id, onde: daIA ? 'ia' : 'analise', codigo: f.codigo, mensagem: f.tecnico });
   }
@@ -369,7 +377,7 @@ export async function historicoDeCorrecoes(req, env, { sessao, params }) {
 export async function refazerAnalise(req, env, { sessao, params }) {
   exigir(sessao, 'analisar');
   const d = await lerJson(req);
-  if (!provedoresAtivos(env).length) throw new ErroIA('nao_configurada');
+  await exigirIA(env);
   const a = await buscarAnalise(env, sessao.empresa.id, params.id);
   await exigirVaga(env, sessao.empresa);
   const img = await imagemDa(env, a);

@@ -86,10 +86,12 @@ test('falha passageira: tenta de novo e conclui; o dono vê no registro', async 
 test('falhas da IA: mensagem clara, sem detalhe interno, sem descontar do limite, e dá para repetir', async () => {
   const antes = (await ana.get('uso')).dados.uso.analises.usadas;
   const casos = { chave_invalida: 'chave_invalida', sem_permissao: 'sem_permissao', sem_saldo: 'sem_saldo', modelo_inexistente: 'modelo_inexistente', recusa: 'recusada', json_quebrado: 'resposta_invalida', cortada: 'resposta_invalida' };
+  const ids = [];
+  for (const _ of Object.keys(casos)) ids.push(await enviar(ana, { modulo: 'stock' }));
   let ultimo;
   for (const [modo, codigo] of Object.entries(casos)) {
     ia.estado.modo = modo;
-    const a = await analisar(ana, { modulo: 'stock' });
+    const a = (await ana.post('analises/' + ids.shift() + '/processar')).dados.analise;
     assert.equal(a.status, 'falhou', modo); assert.equal(a.erro.codigo, codigo, modo);
     assert.ok(!/x-api-key|credit|quota|model:|OpenAI|Anthropic/i.test(a.erro.mensagem), a.erro.mensagem);
     ultimo = a.id;
@@ -99,6 +101,27 @@ test('falhas da IA: mensagem clara, sem detalhe interno, sem descontar do limite
   assert.equal((await ana.post('analises/' + ultimo + '/processar')).dados.analise.status, 'concluida');
   const { erros } = (await dono.get('dono', { cabecalhos: H })).dados;
   assert.ok(erros.some((e) => /credit balance/.test(e.mensagem)), 'o dono vê o motivo técnico');
+});
+
+test('chave recusada: o site avisa e para de receber fotos; volta quando a IA responde', async () => {
+  const estado = async () => (await ana.get('estado')).dados;
+  assert.equal((await estado()).ia, true);
+  const id = await enviar(ana, { modulo: 'stock' });
+  ia.estado.modo = 'chave_invalida';
+  await ana.post('analises/' + id + '/processar');
+  assert.deepEqual([(await estado()).ia, (await estado()).iaSituacao], [false, 'fora']);
+  const recusa = await ana.pedir('POST', 'analises', envio(jpeg(1600, 1200), { modulo: 'stock' }));
+  assert.equal(recusa.status, 503); assert.equal(recusa.dados.codigo, 'ia_fora');
+  // o dono troca a chave e testa: na hora volta a aceitar
+  ia.estado.modo = 'normal';
+  assert.equal((await dono.post('dono/testar-ia', {}, { cabecalhos: H })).dados.teste.ok, true);
+  assert.equal((await estado()).ia, true);
+  assert.equal((await ana.post('analises/' + id + '/processar')).dados.analise.status, 'concluida');
+  // falha passageira do provedor não desliga nada
+  const outra = await enviar(ana, { modulo: 'stock' });
+  ia.estado.modo = 'recusa';
+  await ana.post('analises/' + outra + '/processar');
+  assert.equal((await estado()).ia, true);
 });
 
 test('modelo que não conhece "effort" funciona mesmo assim', async () => {

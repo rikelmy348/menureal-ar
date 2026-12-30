@@ -11,13 +11,13 @@ export function Inicio({ app }) {
   useTitulo('Início');
   const { eu } = app;
   const { dados, erro, recarregar } = useDados('painel');
-  const [ia, setIa] = useState(true);
-  useEffect(() => { app.recarregarEu().catch(() => { /* mantém o que já tinha */ }); api('estado').then((d) => setIa(d.ia)).catch(() => { /* idem */ }); }, []);
+  const [ia, setIa] = useState('ligada');
+  useEffect(() => { app.recarregarEu().catch(() => { /* mantém o que já tinha */ }); api('estado').then((d) => setIa(d.iaSituacao)).catch(() => { /* idem */ }); }, []);
   const uso = eu.uso, podeAnalisar = eu.papel !== 'leitura';
   if (erro) return html`<${ErroDeTela} erro=${erro} tentar=${recarregar}/>`;
   return html`<div class="inicio">
     <h1 class="t-1">${saudacao()}, ${primeiroNome(eu.usuario.nome)}</h1>
-    ${!ia && html`<${Aviso}><strong>A análise com IA ainda não está ligada.</strong> Suas fotos poderão ser enviadas assim que ela for ativada. <a href="/vision/demonstracao">Ver a demonstração</a><//>`}
+    ${ia !== 'ligada' && html`<${Aviso}><strong>${ia === 'fora' ? 'A análise com IA está fora do ar no momento.' : 'A análise com IA ainda não está ligada.'}</strong> ${ia === 'fora' ? 'O histórico e os relatórios continuam abertos.' : 'Suas fotos poderão ser enviadas assim que ela for ativada.'} <a href="/vision/demonstracao">Ver a demonstração</a><//>`}
     ${uso.situacao === 'vencido' && html`<${Aviso}>O plano venceu em ${dataCurta(uso.ate)}. O histórico continua aberto. <a href="/vision/app/plano">Renovar</a><//>`}
     ${uso.situacao === 'suspenso' && html`<${Aviso} tipo="alerta">O acesso desta empresa está suspenso. Fale com o suporte para voltar a analisar.<//>`}
 
