@@ -28,6 +28,7 @@ export const ESQUEMA_LEITURA = objeto({
     titulo: texto, texto, categoria: { type: 'string', enum: Object.keys(CATEGORIAS) },
     texto_lido_na_foto: texto, certeza: { type: 'string', enum: ['alta', 'media', 'baixa'] }
   })),
+  categoria_da_loja: texto,
   descricao: texto,
   destaques: lista(texto),
   caracteristicas_visiveis: lista(par),
@@ -76,6 +77,7 @@ Preencha assim:
 - "mesmo_produto": falso se as fotos mostram produtos diferentes.
 - "caixas_do_produto": para cada foto, a caixa em volta do produto inteiro (só o que aparece dele), nas mesmas coordenadas dos pontos.
 - "pontos": de 3 a ${MAX_PONTOS_FOTO} por foto, só nas partes que valem a pena mostrar (material, acabamento, estrutura, função, conforto, tecnologia, medida, conteúdo, segurança, cuidado). Não repita a mesma parte em duas fotos. "foto" é o número da foto. x1, y1, x2, y2 é a caixa bem justa em volta da parte, em pixels da foto, a partir do canto de cima à esquerda. alvo_x, alvo_y é o lugar exato para colocar o marcador: em cima da parte, nunca no fundo.
+- "categoria_da_loja": ${(info.categorias || []).length ? 'a que melhor serve para este produto, copiada exatamente desta lista: ' + info.categorias.map((c) => '"' + String(c).replace(/["<>]/g, '') + '"').join(', ') + '. Se nenhuma servir, deixe vazio.' : 'deixe vazio.'}
 - "descricao": de 2 a 4 frases sobre o produto, só com o que dá para ver ou a loja informou.
 - "destaques": de 3 a 5 frases curtas (até 70 caracteres), cada uma com um motivo concreto para olhar o produto.
 - "caracteristicas_visiveis": até 8 pares como cor, formato, quantidade de portas, tipo de fechamento. Só o que se vê.
@@ -133,7 +135,8 @@ export function conferirLeitura(j, { vistas, ids, conhecido = '', info = {}, exi
     if (x2 - x1 > 0.08 && y2 - y1 > 0.08) produtoEm[ids[i]] = [x1, y1, x2 - x1, y2 - y1].map(arred);
   }
   if (!pontos.length && !sugestoes.descricao) throw new ErroIA('resposta_invalida', 'nenhuma sugestão aproveitável');
-  return { produto: limpo(j.produto, 60), pontos, sugestoes, produtoEm };
+  const categoria = (info.categorias || []).find((c) => chave(c) === chave(j.categoria_da_loja)) || '';
+  return { produto: limpo(j.produto, 60), categoria, pontos, sugestoes, produtoEm };
 }
 
 const limpo = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);

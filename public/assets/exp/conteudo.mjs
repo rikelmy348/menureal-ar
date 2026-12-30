@@ -162,6 +162,7 @@ export function conferirPublicacao(c, base, loja) {
   const zap = c.botoes.whatsapp.numero || loja.whatsapp;
   if (c.botoes.comprar.acao === 'link' && !c.botoes.comprar.link) por('erro', 'botoes', 'O botão Comprar está sem o link de compra.');
   if (!zap && (c.botoes.consultar || c.botoes.comprar.acao === 'whatsapp')) por('aviso', 'botoes', 'Sem número de WhatsApp, os botões de contato não aparecem.');
+  if (!base.categoria) por('aviso', 'info', 'Sem categoria: na loja, ele entra em “Geral”.');
   if (!(base.preco > 0)) por('aviso', 'info', 'Sem preço: o cliente verá “Consulte o preço”.');
   return r;
 }

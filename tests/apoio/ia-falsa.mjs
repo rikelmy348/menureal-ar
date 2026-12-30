@@ -11,7 +11,7 @@ export function leituraDeExemplo(extra = {}) {
       p(1, 600, 500, 760, 760, 'Pés inclinados', 'Os pés abrem para fora e firmam a base.', { categoria: 'estrutura' }),
       p(1, 380, 380, 640, 460, 'Assento', 'Superfície lisa com aparência de madeira.', { categoria: 'material', certeza: 'media' })
     ],
-    descricao: 'Cadeira com encosto ripado e pés inclinados. Suporta 150 kg.',
+    categoria_da_loja: 'Cadeiras', descricao: 'Cadeira com encosto ripado e pés inclinados. Suporta 150 kg.',
     destaques: ['Encosto ripado', 'Pés inclinados', 'Garantia de 5 anos'],
     caracteristicas_visiveis: [{ nome: 'Cor', valor: 'Natural' }, { nome: 'Altura', valor: '90 cm' }],
     materiais_aparentes: [{ nome: 'Estrutura', valor: 'Aparência de madeira clara' }],

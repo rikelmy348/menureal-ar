@@ -123,11 +123,11 @@ export async function criar(env, loja, { produto, novo }) {
     const n = await env.DB.prepare('SELECT count(*) AS n, max(posicao) AS ultima FROM produtos WHERE loja = ?').bind(loja.slug).first();
     const max = limiteProdutos(loja.situacao, loja.planoTipo);
     if (n.n >= max) throw erro(403, 'limite_produtos', 'Seu plano permite até ' + max + ' produtos. Remova algum para criar outro.');
-    const id = apelido(b.nome, 50) + '-' + sorteio(4), categoria = b.categoria || loja.categorias[0] || 'Geral';
+    const id = apelido(b.nome, 50) + '-' + sorteio(4), categoria = b.categoria;
     // nasce escondido da vitrine: aparece quando a página for publicada
     await env.DB.prepare(`INSERT INTO produtos (loja, id, posicao, nome, categoria, preco, descricao, largura_cm, profundidade_cm, altura_cm, modelo, ilustrativo, opcoes) VALUES (?,?,?,?,?,?,?,5,5,5,?,0,?)`)
       .bind(loja.slug, id, (n.ultima == null ? -1 : n.ultima) + 1, b.nome, categoria, b.preco, texto(novo.descricao, 240), b.modelo, JSON.stringify({ oculto: true, precoDe: b.precoDe })).run();
-    await tocarLoja(env, loja.slug, categoria, loja.categorias);
+    await tocarLoja(env, loja.slug);
     p = await env.DB.prepare('SELECT * FROM produtos WHERE loja = ? AND id = ?').bind(loja.slug, id).first();
   }
   const conteudo = limparConteudo({
@@ -145,7 +145,8 @@ export async function criar(env, loja, { produto, novo }) {
   }
   throw erro(500, 'codigo', 'Não consegui criar o endereço da página. Tente de novo.');
 }
-async function tocarLoja(env, slug, categoria, categorias) {
+async function tocarLoja(env, slug, categoria = '', categorias = null) {
+  if (!categorias) { await env.DB.prepare('UPDATE lojas SET atualizada_em = ? WHERE slug = ?').bind(agora(), slug).run(); return; }
   const novas = categoria && !categorias.includes(categoria) && categorias.length < 30 ? [...categorias, categoria] : categorias;
   await env.DB.prepare('UPDATE lojas SET categorias = ?, atualizada_em = ? WHERE slug = ?').bind(JSON.stringify(novas), agora(), slug).run();
 }
@@ -165,6 +166,7 @@ export async function publicar(env, achado, loja, og = '') {
   const { linha: e, produto: p } = achado, quando = agora();
   const c = limparConteudo({ ...ler(e.rascunho, {}), ...(og ? { og } : {}) }, (u) => arquivoDaLoja(u, e.loja));
   const b = { ...baseDaLinha(p), ...ler(e.base, {}) }, o = ler(p.opcoes, {});
+  b.categoria = b.categoria || 'Geral';
   const foto = arquivoDaLoja(o.foto, e.loja), daPagina = !foto || foto.includes('/produto-' + e.codigo + '-');
   // a capa da vitrine acompanha a página enquanto a loja não escolher outra
   const opcoes = { ...o, oculto: false, esgotado: b.esgotado, precoDe: b.precoDe, foto: daPagina && c.fotos[0] ? c.fotos[0].m : foto };

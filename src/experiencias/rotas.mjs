@@ -131,7 +131,7 @@ async function analisar(req, env, ctx, loja, achado) {
     try {
       const imagens = (await Promise.all(fotos.map((f) => lerParaIA(env, f.m))));
       if (imagens.some((i) => !i)) throw erro(404, 'foto_sumiu', 'Uma das fotos não está mais guardada. Envie de novo.');
-      const r = await lerFotos(env, { imagens, ids: fotos.map((f) => f.id), info: informacoes(ed, d.pistas), existentes: ed.conteudo.pontos });
+      const r = await lerFotos(env, { imagens, ids: fotos.map((f) => f.id), info: { ...informacoes(ed, d.pistas), categorias: loja.categorias }, existentes: ed.conteudo.pontos });
       const leitura = { id: novoId(), em: agora(), ...r.resultado };
       await env.DB.prepare('UPDATE experiencias SET leitura = ? WHERE codigo = ? AND loja = ?').bind(JSON.stringify(leitura), codigo, loja.slug).run();
       if (!mestre) await contarIA(env, loja.slug, r.uso);
