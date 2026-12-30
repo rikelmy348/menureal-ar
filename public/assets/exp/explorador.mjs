@@ -5,7 +5,7 @@
    Esta classe cuida só do palco (fotos, marcas, linha e régua); a página decide
    qual é a área livre da tela e o que mostrar em cada parada.
    ========================================================================= */
-import { caminho, colocar, conter, deCasa, entradaSaida, limites, naFoto, naTela, nitidez, noPonto, prende, saida, suave } from './camera.mjs';
+import { caminho, colocar, conter, cortes, deCasa, enquadrar, entradaSaida, limites, naFoto, naTela, nitidez, noPonto, prende, saida, suave } from './camera.mjs';
 
 const $ = (s, r) => r.querySelector(s), $$ = (s, r) => [...r.querySelectorAll(s)];
 const mistura = (a, b, t) => a + (b - a) * t;
@@ -22,6 +22,8 @@ export class Explorador {
    */
   constructor(raiz, d, lista, { area, aoAndar, aoParar, reduz = false }) {
     Object.assign(this, { raiz, d, lista, area, aoAndar, aoParar, reduz });
+    this.f = d.fotos.map((f) => ({ ...f, casa: enquadrar(f, d.pontos.filter((p) => p.foto === f.id)) }));      // cada foto com o enquadramento da vista inteira
+    this.cortes = this.f.map(cortes);
     this.quadro = $('.palco__quadro', raiz); this.cena = $('.cena', raiz); this.trilho = $('[data-trilho]', raiz);
     this.fotos = $$('.foto', raiz); this.marcas = $$('.marca', raiz).map((el) => ({ el, i: Number(el.dataset.i) }));
     this.linhas = $$('.linha-cota path', raiz); this.fundo = $('.palco__fundo', raiz);
@@ -41,18 +43,18 @@ export class Explorador {
     this.L = this.quadro.clientWidth; this.A = this.quadro.clientHeight;
     this.passo = this.itens[0] ? this.itens[0].offsetWidth : 1;
     const u = this.area();
-    this.base = this.d.fotos.map((f) => Math.max(200, Math.round(limites(f, u).contem)));
-    this.fotos.forEach((el, i) => { const f = this.d.fotos[i]; el.style.width = this.base[i] + 'px'; el.style.height = this.base[i] * f.a / f.l + 'px'; });
+    this.base = this.f.map((f) => Math.max(200, Math.round(limites(f, u).contem)));
+    this.fotos.forEach((el, i) => { const f = this.f[i]; el.style.width = this.base[i] + 'px'; el.style.height = this.base[i] * f.a / f.l + 'px'; });
   }
   /** Assume a foto que o servidor já desenhou, do ponto em que ela está, e faz a aproximação de abertura. */
   comecar(i = 0) {
     const el = this.fotos[0], q = el && el.getBoundingClientRect(), p = this.quadro.getBoundingClientRect();
     this.medir();
-    const u = this.area(), f = this.d.fotos[0];
+    const u = this.area(), f = this.f[0];
     let de = null;
     if (q && q.width) {
-      const s = f.lisa ? Math.min(q.width, q.height * f.l / f.a) : Math.max(q.width, q.height * f.l / f.a);
-      de = { x: 0.5 + (u.x + u.w / 2 - (q.left - p.left + q.width / 2)) / s, y: 0.5 + (u.y + u.h / 2 - (q.top - p.top + q.height / 2)) / (s * f.a / f.l), s };
+      const img = $('img', el), e = img ? getComputedStyle(img) : {}, k = e.objectFit === 'cover' ? Math.max : Math.min, s = k(q.width, q.height * f.l / f.a), h = s * f.a / f.l, [px, py] = String(e.objectPosition || '50% 50%').split(' ').map((v) => parseFloat(v) / 100);
+      const x0 = q.left - p.left + (q.width - s) * px, y0 = q.top - p.top + (q.height - h) * py; de = { x: (u.x + u.w / 2 - x0) / s, y: (u.y + u.h / 2 - y0) / h, s };
     }
     this.cena.classList.add('viva'); this.nivel[0] = 1;
     this.tamanho = new ResizeObserver(() => { const l = this.L, a = this.A; if (this.quadro.clientWidth !== l || Math.abs(this.quadro.clientHeight - a) > 1) { this.medir(); this.alinhar(); this.pedir(); } });
@@ -64,7 +66,7 @@ export class Explorador {
     if (document.readyState === 'complete') depois(); else addEventListener('load', depois, { once: true, signal: this.ligado.signal });
   }
   camDe(i) {
-    const s = this.lista[i], f = this.d.fotos[s.foto], u = this.u;
+    const s = this.lista[i], f = this.f[s.foto], u = this.u;
     return { foto: s.foto, cam: s.ponto ? noPonto(f, s.ponto, u, devicePixelRatio) : deCasa(f, u) };
   }
 
@@ -72,7 +74,7 @@ export class Explorador {
   // Trajetos: na mesma foto a câmera voa; entre fotos, uma recua e some enquanto a outra chega
   // -------------------------------------------------------------------------
   trajeto(a, b) {
-    const fa = this.d.fotos[a.foto], fb = this.d.fotos[b.foto], u = this.u;
+    const fa = this.f[a.foto], fb = this.f[b.foto], u = this.u;
     if (a.foto === b.foto) { const c = caminho(a.cam, b.cam, fa, u); return { longo: c.longo, em: (t) => [{ foto: a.foto, cam: conter(c.em(t), fa, u), alfa: 1 }] }; }
     const casaA = deCasa(fa, u), casaB = deCasa(fb, u), longe = { ...casaA, s: casaA.s * 0.93 }, chega = caminho({ ...casaB, s: casaB.s * 1.12 }, b.cam, fb, u);
     const ida = caminho(a.cam, longe, fa, u), sentido = b.foto > a.foto ? 1 : -1;
@@ -123,14 +125,15 @@ export class Explorador {
       const c = viva.get(i);
       if (!c || c.alfa < 0.004) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; return; }
       if (!this.nivel[i]) this.carregar(i, 1);
-      const o = colocar(c.cam, this.d.fotos[i], u);
+      const o = colocar(c.cam, this.f[i], u);
       el.style.visibility = 'visible'; el.style.opacity = c.alfa; el.style.zIndex = c === dom ? 2 : 1;
       el.style.transform = `translate3d(${o.x.toFixed(2)}px,${o.y.toFixed(2)}px,0) scale(${(o.k / this.base[i]).toFixed(5)})`;
       if (o.k * Math.min(2, devicePixelRatio) > 1080 && this.nivel[i] === 1) this.carregar(i, 2);
+      if (this.cortes[i].some(Boolean)) this.bordas(el, o, i, u.v || u);
     });
-    if (this.fotoNoFundo !== dom.foto) { this.fotoNoFundo = dom.foto; const f = this.d.fotos[dom.foto]; this.fundo.style.backgroundImage = !f.lisa && f.borrado ? `url("${f.borrado}")` : 'none'; this.quadro.style.setProperty('--foto', f.cor); }
+    if (this.fotoNoFundo !== dom.foto) { this.fotoNoFundo = dom.foto; const f = this.f[dom.foto]; this.fundo.style.backgroundImage = !f.lisa && f.borrado ? `url("${f.borrado}")` : 'none'; this.quadro.style.setProperty('--foto', f.cor); }
     // marcas: ficam do mesmo tamanho, só mudam de lugar
-    const f = this.d.fotos[dom.foto], foco = Math.max(this.focoDe(onde, onde.de), this.focoDe(onde, onde.para)), ativa = onde.f < 0.5 ? onde.de : onde.para, noPontoAgora = this.lista[ativa] && this.lista[ativa].ponto && this.modo !== 'livre';
+    const f = this.f[dom.foto], foco = Math.max(this.focoDe(onde, onde.de), this.focoDe(onde, onde.para)), ativa = onde.f < 0.5 ? onde.de : onde.para, noPontoAgora = this.lista[ativa] && this.lista[ativa].ponto && this.modo !== 'livre';
     let ponta = null;
     for (const m of this.marcas) {
       const p = this.lista[m.i].ponto, aqui = this.lista[m.i].foto === dom.foto;
@@ -144,6 +147,13 @@ export class Explorador {
     }
     this.marcasLonge = Boolean(noPontoAgora); this.quadro.classList.toggle('de-perto', this.marcasLonge);
     this.linha(ponta, u, ponta ? prende((foco - 0.55) / 0.45, 0, 1) : 0);
+  }
+  /** Um corte que não coube fora do palco se desfaz no fundo, em vez de terminar numa linha reta. */
+  bordas(el, o, i, v) {
+    const f = this.f[i], h = (o.k * f.a) / f.l, c = this.cortes[i], d = [o.x > v.x + 1.5, o.x + o.k < v.x + v.w - 1.5, o.y > v.y + 1.5, o.y + h < v.y + v.h - 1.5], k = d.join();
+    if (el.bordas === k) return;
+    el.bordas = k; if (!f.lisa) el.classList.toggle('foto--borda', d.some(Boolean));
+    ['--fe', '--fd', '--fc', '--fb'].forEach((n, j) => { if (c[j]) el.style.setProperty(n, d[j] ? '9%' : '0%'); });
   }
   focoDe(o, i) { return o.de === o.para ? 1 : i === o.de ? 1 - o.f : o.f; }
   /** Linha de cota: do ponto até a agulha da régua. */
@@ -214,11 +224,11 @@ export class Explorador {
   // -------------------------------------------------------------------------
   // Zoom livre
   // -------------------------------------------------------------------------
-  escala() { const { foto, cam } = this.exibida(); return { min: deCasa(this.d.fotos[foto], this.u).s, max: Math.max(deCasa(this.d.fotos[foto], this.u).s * 1.6, nitidez(this.d.fotos[foto], devicePixelRatio) * 1.7), s: cam.s }; }
+  escala() { const { foto, cam } = this.exibida(); return { min: deCasa(this.f[foto], this.u).s, max: Math.max(deCasa(this.f[foto], this.u).s * 1.6, nitidez(this.f[foto], devicePixelRatio) * 1.7), s: cam.s }; }
   /** Aproxima mantendo o lugar (px, py) da tela parado. */
   zoomEm(px, py, fator, anima = false) {
     if (this.modo === 'voo') return;
-    const { foto, cam } = this.exibida(), f = this.d.fotos[foto], u = this.u, lim = this.escala();
+    const { foto, cam } = this.exibida(), f = this.f[foto], u = this.u, lim = this.escala();
     const s = prende(cam.s * fator, lim.min * 0.85, lim.max), [fx, fy] = naFoto(cam, f, u, px, py), k = f.a / f.l;
     const nova = conter({ x: fx + (u.x + u.w / 2 - px) / s, y: fy + (u.y + u.h / 2 - py) / (s * k), s }, f, u);
     if (this.modo !== 'livre') { this.modo = 'livre'; this.raiz.classList.add('livre'); this.avisarZoom(true); }
@@ -228,7 +238,7 @@ export class Explorador {
     this.pedir();
   }
   mover(dx, dy) {
-    const { foto, cam } = this.livre, f = this.d.fotos[foto], k = f.a / f.l;
+    const { foto, cam } = this.livre, f = this.f[foto], k = f.a / f.l;
     this.livre.cam = conter({ x: cam.x - dx / cam.s, y: cam.y - dy / (cam.s * k), s: cam.s }, f, this.u); this.pedir();
   }
   sairDoLivre(volta = true) {
@@ -244,7 +254,7 @@ export class Explorador {
   // -------------------------------------------------------------------------
   async carregar(i, nivel) {
     if (this.nivel[i] >= nivel) return;
-    const antes = this.nivel[i], f = this.d.fotos[i], el = this.fotos[i];
+    const antes = this.nivel[i], f = this.f[i], el = this.fotos[i];
     this.nivel[i] = nivel;
     const img = new Image(); img.alt = f.legenda || ''; img.draggable = false; img.decoding = 'async'; img.src = '/' + (nivel === 2 ? f.g : f.m);
     el.classList.add('chegando');
@@ -258,7 +268,7 @@ export class Explorador {
   async adiantar() {
     const pouca = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''));
     if (pouca) return;
-    for (let i = 1; i < this.d.fotos.length; i++) { if (this.ligado.signal.aborted) return; await this.carregar(i, 1); }
+    for (let i = 1; i < this.f.length; i++) { if (this.ligado.signal.aborted) return; await this.carregar(i, 1); }
     if (!this.ligado.signal.aborted && this.nivel[0] === 1) await this.carregar(0, 2);
   }
 

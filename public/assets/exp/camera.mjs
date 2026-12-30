@@ -8,33 +8,67 @@ export const suave = (t) => t * t * (3 - 2 * t);
 export const saida = (t) => 1 - (1 - t) ** 3;
 export const entradaSaida = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
-/** Menor e maior largura úteis: a foto inteira dentro da área, e a foto cobrindo a área. */
+/**
+ * A área `u` é onde o produto deve ficar (sem o que está por cima da foto). `u.v` é tudo que se vê do palco.
+ * Menor e maior largura úteis: a foto inteira à vista, e a foto cobrindo tudo.
+ */
 export function limites(f, u) {
-  const r = f.l / f.a;
-  return { contem: Math.min(u.w, u.h * r), cobre: Math.max(u.w, u.h * r) };
+  const r = f.l / f.a, v = u.v || u;
+  return { contem: Math.min(v.w, v.h * r), cobre: Math.max(v.w, v.h * r) };
 }
 /** Até onde dá para aproximar sem a foto ficar borrada nesta tela. */
 export const nitidez = (f, dpr) => (f.l * 1.3) / prende(dpr || 1, 1, 2);
 
-/** Não deixa a foto descobrir o fundo quando ela não tem fundo liso. */
-export function conter(c, f, u) {
-  if (f.lisa) return { x: prende(c.x, 0, 1), y: prende(c.y, 0, 1), s: c.s };
-  const r = f.l / f.a, w = c.s, h = c.s / r, eixo = (v, tam, area) => { const m = area / 2 / tam; return m >= 0.5 ? 0.5 : prende(v, m, 1 - m); };
-  return { x: eixo(c.x, w, u.w), y: eixo(c.y, h, u.h), s: c.s };
+/** [esquerda, direita, em cima, embaixo]: lados em que o produto está cortado pela borda da foto. Esse corte não pode aparecer no meio do palco. */
+const ENCOSTA = 0.002, COMPRIDA = 2.2;
+export function cortes(f) {
+  const q = f.sujeito, r = f.l / f.a;
+  if (!f.lisa) return [true, true, true, true];
+  if (!q) return [false, false, false, false];
+  const h = r > 1 / COMPRIDA, v = r < COMPRIDA;                       // faixa muito comprida não fica presa no lado fino: iria parar num canto do palco
+  return [h && q[0] < ENCOSTA, h && q[0] + q[2] > 1 - ENCOSTA, v && q[1] < ENCOSTA, v && q[1] + q[3] > 1 - ENCOSTA];
 }
 
+/** Um eixo: `c` é a fração da foto no centro da área livre (`meio`), `tam` o tamanho dela em pixels, de `a` a `b` o que se vê. */
+function eixo(c, tam, meio, a, b, inicioPreso, fimPreso) {
+  let p = meio - c * tam;
+  if (inicioPreso && fimPreso) p = tam >= b - a ? prende(p, b - tam, a) : prende(meio - tam / 2, a, b - tam);
+  else if (fimPreso) p = Math.max(p, b - tam);
+  else if (inicioPreso) p = Math.min(p, a);
+  return (meio - p) / tam;
+}
+/** Onde o corte da esquerda pode ficar: na capa do computador, no começo da área livre (o título está antes dela). */
+const inicio = (f, u, v) => v.x + (f.lisa ? Math.max(0, u.x - v.x - 24) : 0);
+/** Ajusta a câmera para não mostrar um corte: a borda da foto comum, ou o lado em que o produto encosta na borda. */
+export function conter(c, f, u) {
+  const [e, d, t, b] = cortes(f), v = u.v || u, h = (c.s * f.a) / f.l;
+  return { x: eixo(f.lisa ? prende(c.x, 0, 1) : c.x, c.s, u.x + u.w / 2, inicio(f, u, v), v.x + v.w, e, d), y: eixo(f.lisa ? prende(c.y, 0, 1) : c.y, h, u.y + u.h / 2, v.y, v.y + v.h, t, b), s: c.s };
+}
+
+/** O que precisa aparecer na foto inteira: o produto e todos os pontos. Sem saber onde está o produto, vale o miolo da foto. */
+export function enquadrar(f, pontos) {
+  const q = f.sujeito || (f.lisa ? [0, 0, 1, 1] : [0.07, 0.07, 0.86, 0.86]), m = 0.035;
+  let [x0, y0, x1, y1] = [q[0], q[1], q[0] + q[2], q[1] + q[3]];
+  for (const p of pontos) { x0 = Math.min(x0, p.x - m); x1 = Math.max(x1, p.x + m); y0 = Math.min(y0, p.y - m); y1 = Math.max(y1, p.y + m); }
+  x0 = Math.max(0, x0); y0 = Math.max(0, y0);
+  return [x0, y0, Math.min(1, x1) - x0, Math.min(1, y1) - y0];
+}
 /** A foto inteira, enquadrada pelo produto (e não pela borda da foto). */
 export function deCasa(f, u) {
-  const r = f.l / f.a, q = f.sujeito || [0, 0, 1, 1], { contem, cobre } = limites(f, u), m = f.lisa ? 0.96 : 1;
+  const r = f.l / f.a, q = f.casa || f.sujeito || [0, 0, 1, 1], { contem, cobre } = limites(f, u), m = f.lisa ? 0.96 : 1;
   let s = Math.min((u.w * m) / q[2], (u.h * m * r) / q[3]);
-  s = f.lisa ? Math.min(s, contem * 2.2) : prende(s, contem, cobre);
+  if (f.lisa) {
+    const [e, d, t, b] = cortes(f), v = u.v || u; s = Math.min(s, contem * 2.2);
+    if (e && d) s = Math.max(s, v.x + v.w - inicio(f, u, v));          // cortado dos dois lados: vai de ponta a ponta
+    if (t && b) s = Math.max(s, v.h * r);
+  } else s = prende(s, contem, cobre);
   return conter({ x: q[0] + q[2] / 2, y: q[1] + q[3] / 2, s }, f, u);
 }
 /** De perto, num ponto: quanto menor a região marcada, mais a câmera chega. */
 export function noPonto(f, p, u, dpr) {
   const r = f.l / f.a, casa = deCasa(f, u).s, [aw, ah] = p.area || [0.17, 0.17 * r];
   const quer = Math.min((u.w * 0.56) / aw, (u.h * 0.56 * r) / ah), teto = Math.max(casa * 1.25, Math.min(casa * 3.6, nitidez(f, dpr)));
-  const s = prende(quer, casa * 1.25, teto), q = f.sujeito || [0, 0, 1, 1], folga = (u.h * 0.2) / (s / r);
+  const s = Math.max(prende(quer, casa * 1.25, teto), f.lisa ? 0 : limites(f, u).cobre), q = f.sujeito || [0, 0, 1, 1], folga = (u.h * 0.2) / (s / r);
   // sobe ou desce um pouco na direção do produto, para o ponto da borda não abrir um vazio
   return conter({ x: p.x, y: p.y + prende((q[1] + q[3] / 2 - p.y) * 0.45, -folga, folga), s }, f, u);
 }

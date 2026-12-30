@@ -29,10 +29,10 @@ export function montar(d, link, { previa = false, inicio = 0 } = {}) {
     const W = quadro.clientWidth, H = quadro.clientHeight, t = topo ? topo.offsetHeight : 8;
     if (largo.matches) {
       const col = coluna.offsetWidth, r = regua ? regua.offsetHeight : 0, q = suave(p), alto = H - t - r - 40;
-      return { x: mistura(W * 0.41, 24, q), y: t + 10, w: mistura(W * 0.56, W - col - 48, q), h: Math.max(120, alto), ax: (W - col * p) / 2, ay: H - r, lado: W - col * p };
+      return { x: mistura(W * 0.41, 24, q), y: t + 10, w: mistura(W * 0.56, W - col - 48, q), h: Math.max(120, alto), ax: (W - col * p) / 2, ay: H - r, lado: W - col * p, v: { x: 0, y: 0, w: W - col * p, h: H - r } };
     }
     const sobe = Math.max(0, -raiz.getBoundingClientRect().top), sobra = 16 + 62 * capa;
-    return { x: 12, y: sobe + t + 4, w: W - 24, h: Math.max(110, H - sobe - t - 4 - sobra), ax: W / 2, ay: H };
+    return { x: 12, y: sobe + t + 4, w: W - 24, h: Math.max(110, H - sobe - t - 4 - sobra), ax: W / 2, ay: H, v: { x: 0, y: sobe, w: W, h: H - sobe } };
   }
 
   // -------------------------------------------------------------------------

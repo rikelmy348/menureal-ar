@@ -4,6 +4,8 @@
    Aqui também se descobre a cor do fundo e onde o produto está: é o que faz a
    página do cliente continuar a cor da foto e enquadrar o produto sozinha.
    ========================================================================= */
+import { cortes } from '../exp/camera.mjs';
+
 const TAM = { g: [2048, 0.84, 3_300_000], m: [1080, 0.82, 850_000], p: [360, 0.78, 150_000] };
 
 async function abrir(arquivo) {
@@ -19,6 +21,7 @@ function desenhar(fonte, l, a, lado, fundo) {
 }
 const blob = (c, tipo, q) => new Promise((ok) => c.toBlob(ok, tipo, q));
 let temWebp = null;
+const prende = (v, a, b) => Math.min(b, Math.max(a, v));
 /** WebP quando o navegador sabe gravar; senão, JPEG. Baixa a qualidade até caber. */
 export async function gravar(c, q, limite) {
   for (let i = 0; i < 5; i++, q -= 0.12) {
@@ -43,22 +46,37 @@ function fundoPara(c) {
   const claro = (0.3 * r + 0.59 * g + 0.11 * b) / 255 > 0.76, m = (v) => (claro ? v * 0.35 + 118 : v * 0.13 + 255 * 0.8);
   return hex(m(r), m(g), m(b));
 }
-/** Cor da borda, se ela é lisa, e a caixa do produto dentro da foto. */
+/**
+ * Cor do fundo, se a página pode continuar essa cor (`lisa`) e onde está o produto.
+ * Um lado liso encosta na página sem emenda. Se o produto está cortado por um ou dois lados da foto, ela ainda é lisa,
+ * e `sujeito` vai até a borda desses lados: é assim que a câmera sabe que ali o corte não pode aparecer.
+ */
 export function analisar(c) {
-  const l = c.width, a = c.height, d = c.getContext('2d').getImageData(0, 0, l, a).data, t = Math.max(2, Math.round(Math.min(l, a) * 0.025)), canais = [[], [], []];
-  const borda = []; for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) if (x < t || y < t || x >= l - t || y >= a - t) borda.push((y * l + x) * 4);
-  for (const i of borda) for (let k = 0; k < 3; k++) canais[k].push(d[i + k]);
-  const med = canais.map((v) => { v.sort((p, q) => p - q); return v[v.length >> 1]; }), longe = (i) => Math.hypot(d[i] - med[0], d[i + 1] - med[1], d[i + 2] - med[2]);
-  const lisa = borda.filter((i) => longe(i) <= 20).length / borda.length >= 0.93;
+  const l = c.width, a = c.height, d = c.getContext('2d').getImageData(0, 0, l, a).data, t = Math.max(2, Math.round(Math.min(l, a) * 0.025));
+  const meio = (is) => [0, 1, 2].map((k) => { const v = is.map((i) => d[i + k]).sort((p, q) => p - q); return v[v.length >> 1] || 0; }), longe = (i, m) => Math.hypot(d[i] - m[0], d[i + 1] - m[1], d[i + 2] - m[2]);
+  const area = (x0, x1, y0, y1) => { const v = []; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) v.push((y * l + x) * 4); return v; }, parte = (is, m) => is.filter((i) => longe(i, m) <= 20).length / is.length;
+  const lados = [area(0, t, 0, a), area(l - t, l, 0, a), area(0, l, 0, t), area(0, l, a - t, a)], borda = [...area(0, l, 0, t), ...area(0, l, a - t, a), ...area(0, t, t, a - t), ...area(l - t, l, t, a - t)];
+  let cor = meio(borda), lisa = parte(borda, cor) >= 0.93, cortes = [false, false, false, false];
+  if (!lisa) {
+    // o fundo é a cor que mais se repete nos cantos; com dois lados lisos ou mais, o resto é o produto cortado pela borda
+    const m = t * 2, cantos = [area(0, m, 0, m), area(l - m, l, 0, m), area(0, m, a - m, a), area(l - m, l, a - m, a)].map((is) => ({ is, m: meio(is) })).filter((q) => parte(q.is, q.m) >= 0.9);
+    for (const q of cantos) {
+      const fundo = meio(cantos.filter((o) => Math.hypot(...o.m.map((v, k) => v - q.m[k])) <= 20).flatMap((o) => o.is)), liso = lados.map((is) => parte(is, fundo) >= 0.95), n = liso.filter(Boolean).length;
+      if (n >= 2 && (!lisa || n > 4 - cortes.filter(Boolean).length)) { lisa = true; cor = fundo; cortes = liso.map((v) => !v); }
+    }
+  }
   let sujeito = null;
   if (lisa) {
     const col = new Uint16Array(l), lin = new Uint16Array(a);
-    for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) if (longe((y * l + x) * 4) > 30) { col[x]++; lin[y]++; }
+    for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) if (longe((y * l + x) * 4, cor) > 30) { col[x]++; lin[y]++; }
     const faixa = (v, min) => { let i = 0, f = v.length - 1; while (i < f && v[i] < min) i++; while (f > i && v[f] < min) f--; return [i, f]; };
-    const [x0, x1] = faixa(col, Math.max(2, a * 0.015)), [y0, y1] = faixa(lin, Math.max(2, l * 0.015));
-    if (x1 - x0 > l * 0.06 && y1 - y0 > a * 0.06) { const m = 0.012, x = Math.max(0, x0 / l - m), y = Math.max(0, y0 / a - m); sujeito = [x, y, Math.min(1, (x1 + 1) / l + m) - x, Math.min(1, (y1 + 1) / a + m) - y].map((v) => Math.round(v * 1e4) / 1e4); }
+    const [x0, x1] = faixa(col, Math.max(2, a * 0.015)), [y0, y1] = faixa(lin, Math.max(2, l * 0.015)), g = 0.012;
+    if (x1 - x0 > l * 0.06 && y1 - y0 > a * 0.06) {
+      const e = cortes[0] ? 0 : Math.max(0, x0 / l - g), dir = cortes[1] ? 1 : Math.min(1, (x1 + 1) / l + g), c0 = cortes[2] ? 0 : Math.max(0, y0 / a - g), b = cortes[3] ? 1 : Math.min(1, (y1 + 1) / a + g);
+      sujeito = [e, c0, dir - e, b - c0].map((v) => Math.round(v * 1e4) / 1e4);
+    } else if (cortes.some(Boolean)) lisa = false;
   }
-  return { cor: hex(...med), lisa, sujeito };
+  return { cor: hex(...cor), lisa, sujeito };
 }
 /** Luz e nitidez: só avisa, nunca impede. */
 function avaliar(c) {
@@ -111,17 +129,31 @@ export async function imagemDoLink({ foto: f, nome, preco, tema }) {
   const x = C.getContext('2d'), v = tema.vars, img = await carregar('/' + f.g), r = f.l / f.a;
   await Promise.all([document.fonts.load('640 80px "Titulo MR"'), document.fonts.load('600 40px "Inter MR"')]).catch(() => {});
   x.fillStyle = tema.amb; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = 'high';
-  const q = f.sujeito || [0, 0, 1, 1];
+  let X = 526;                                                       // onde acaba o texto
   if (f.lisa) {      // o produto grande, à direita, sobre a mesma cor da página
-    const cx = 800, cy = (H - R) / 2, s = Math.min(720 / q[2], ((H - R) * 0.86 * r) / q[3]); x.drawImage(img, cx - (q[0] + q[2] / 2) * s, cy - ((q[1] + q[3] / 2) * s) / r, s, s / r);
-    const g = x.createLinearGradient(330, 0, 520, 0); g.addColorStop(0, tema.amb); g.addColorStop(1, tema.amb + '00'); x.fillStyle = g; x.fillRect(0, 0, 520, H);
-  } else {
-    const s = Math.max(W, (H - R) * r); x.drawImage(img, (W - s) / 2, ((H - R) - s / r) * Math.min(1, Math.max(0, q[1] + q[3] / 2)), s, s / r);
-    const g = x.createLinearGradient(0, 0, 760, 0); g.addColorStop(0, tema.amb); g.addColorStop(0.45, tema.amb + 'D0'); g.addColorStop(1, tema.amb + '00'); x.fillStyle = g; x.fillRect(0, 0, 760, H);
+    const q = f.sujeito || [0, 0, 1, 1], h = H - R, [esq, dir, cima, baixo] = cortes(f), s = Math.max(Math.min(720 / q[2], (h * 0.86 * r) / q[3]), esq && dir ? W - 470 : 0, cima && baixo ? h * r : 0);
+    let px = 800 - (q[0] + q[2] / 2) * s, py = h / 2 - ((q[1] + q[3] / 2) * s) / r;
+    if (esq) px = Math.min(px, 470); if (dir) px = Math.max(px, W - s); if (cima) py = Math.min(py, 0); if (baixo) py = Math.max(py, h - s / r);      // o lado cortado encosta na borda
+    x.drawImage(img, px, py, s, s / r);
+    const g = x.createLinearGradient(esq ? 480 : 330, 0, esq ? 640 : 520, 0); g.addColorStop(0, tema.amb); g.addColorStop(1, tema.amb + '00'); x.fillStyle = g; x.fillRect(0, 0, 640, H);
+  } else {           // foto comum: texto de um lado, foto do outro (nada escrito por cima do produto)
+    const q = f.sujeito || [0.12, 0.07, 0.76, 0.86], h = H - R, maior = 730; let s = Math.min(h * r / (f.sujeito && r < 0.7 ? q[3] : 1), maior / (r > maior / h ? q[2] : 1));
+    if (s / r > h * 0.93) s = Math.max(s, h * r);
+    const w = Math.min(maior, s), a = s / r; X = Math.round(W - w);
+    const c = document.createElement('canvas'), y = c.getContext('2d'); c.width = Math.ceil(w); c.height = h; y.imageSmoothingQuality = 'high';
+    y.drawImage(img, prende(w / 2 - (q[0] + q[2] / 2) * s, w - s, 0), a >= h ? prende(h / 2 - (q[1] + q[3] / 2) * a, h - a, 0) : (h - a) / 2, s, a);
+    x.fillStyle = v['--folha']; x.fillRect(0, 0, W, H);
+    if (a < h - 1) {   // foto muito larga: a sobra em cima e embaixo se desfaz nas cores dela
+      const g = y.createLinearGradient(0, (h - a) / 2, 0, (h + a) / 2); g.addColorStop(0, '#0000'); g.addColorStop(0.1, '#000'); g.addColorStop(0.9, '#000'); g.addColorStop(1, '#0000');
+      y.globalCompositeOperation = 'destination-in'; y.fillStyle = g; y.fillRect(0, 0, w, h);
+      x.save(); x.beginPath(); x.rect(X, 0, w, h); x.clip(); x.drawImage(desenhar(img, img.naturalWidth, img.naturalHeight, 20), X - w * 0.1, (h - (w * 1.2) / r) / 2 - h * 0.1, w * 1.2, Math.max(h * 1.2, (w * 1.2) / r)); x.restore();
+    }
+    x.drawImage(c, X, 0);
   }
-  x.fillStyle = v['--tinta']; let t = 84, linhas;
-  do { x.font = `640 ${t}px "Titulo MR", sans-serif`; linhas = quebrar(x, nome, 500); t -= 6; } while ((linhas.length > 3 || linhas.some((k) => x.measureText(k).width > 500)) && t > 40);
-  t += 6; const alto = linhas.length * t * 0.98, y0 = (H - R) / 2 - alto / 2 + t * 0.8 - (preco ? 26 : 0);
+  x.fillStyle = v['--tinta']; const largo = X - 90 + (f.lisa ? 34 : 0); let t = largo > 560 ? 96 : largo > 440 ? 84 : 74, linhas;
+  do { x.font = `640 ${t}px "Titulo MR", sans-serif`; linhas = quebrar(x, nome, largo); t -= 6; } while ((linhas.length > 3 || linhas.some((k) => x.measureText(k).width > largo)) && t > 38);
+  t += 6; for (let m = largo - 14; m > 160; m -= 14) { const k = quebrar(x, nome, m); if (k.length > linhas.length || k.some((y) => x.measureText(y).width > m)) break; linhas = k; }      // linhas de tamanho parecido
+  const alto = linhas.length * t * 0.98, y0 = (H - R) / 2 - alto / 2 + t * 0.8 - (preco ? 26 : 0);
   linhas.forEach((k, i) => x.fillText(k, 56, y0 + i * t * 0.98));
   if (preco) { x.font = '600 40px "Inter MR", sans-serif'; x.fillText(preco, 58, y0 + (linhas.length - 1) * t * 0.98 + 66); }
   x.fillStyle = v['--fita']; x.fillRect(0, H - R, W, R); x.fillStyle = v['--sobre-fita'];

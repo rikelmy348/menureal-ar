@@ -12,6 +12,8 @@
 @font-face { font-family: "Lora MR"; src: url("/vendor/fontes/lora.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 
 @view-transition { navigation: auto; }
+@property --fe { syntax: "<percentage>"; inherits: true; initial-value: 0%; } @property --fd { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+@property --fc { syntax: "<percentage>"; inherits: true; initial-value: 0%; } @property --fb { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
 
 :root {
   --amb: #EDEDEF; --folha: #FAFAFA; --tinta: #0B0B0C; --tinta-2: #55555C; --linha: #DCDCE0; --campo: #FFFFFF;
@@ -61,6 +63,9 @@ h1, h2, h3, .capa__nome { font-family: var(--titulo); font-weight: var(--peso); 
 .topo__loja { font-weight: 650; font-size: 16px; line-height: 1.2; text-decoration: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 0; }
 .topo__loja em { display: block; font-style: normal; font-weight: 500; font-size: 13px; line-height: 1.2; color: var(--tinta-2); }
 .topo__loja img { max-height: 34px; max-width: 150px; width: auto; }
+/* o produto passa por baixo do nome da loja: ele ganha um fundo de vidro, como os botões ao lado */
+.topo__loja { margin-left: -13px; padding-inline: 13px; border-radius: 99px; transition: background-color .3s; }
+[data-foto="cheia"] .topo__loja, :root:has(.de-perto) .topo__loja, :root:has(.livre) .topo__loja { background: color-mix(in srgb, var(--folha) 84%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .topo__fim { display: flex; align-items: center; gap: 8px; flex: none; }
 .troca { display: flex; padding: 3px; border-radius: 99px; background: color-mix(in srgb, var(--folha) 78%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tinta) 12%, transparent); }
 .troca button { min-width: 50px; min-height: 38px; padding: 0 12px; border-radius: 99px; font-weight: 600; font-size: 15px; transition: background-color .25s, color .25s; }
@@ -71,7 +76,6 @@ h1, h2, h3, .capa__nome { font-family: var(--titulo); font-weight: var(--peso); 
 .palco__quadro { position: relative; height: var(--palco); overflow: hidden; background: var(--foto); transition: background-color .55s; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; view-transition-name: produto; }
 .arrastando .palco__quadro { cursor: grabbing; }
 .livre .palco__quadro { touch-action: none; cursor: move; }
-.palco__quadro::before { content: ""; position: absolute; z-index: 3; inset: 0 0 auto; height: calc(var(--topo) + 34px); background: linear-gradient(color-mix(in srgb, var(--foto) 72%, transparent), transparent); pointer-events: none; }
 .palco__fundo { position: absolute; inset: -24px; background-size: cover; background-position: center; filter: blur(22px); }
 .cena { position: absolute; inset: 0; z-index: 1; }
 .foto { position: absolute; inset: calc(var(--topo) + 4px) 12px 78px; opacity: 0; }
@@ -79,10 +83,17 @@ h1, h2, h3, .capa__nome { font-family: var(--titulo); font-weight: var(--peso); 
 .foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; }
 .foto:not(.foto--lisa)[data-i="0"] { inset: 0; }
 .foto:not(.foto--lisa)[data-i="0"] img { object-fit: cover; }
+/* o lado em que o produto está cortado encosta na borda do palco */
+.foto[data-corte~="e"] { left: 0; } .foto[data-corte~="d"] { right: 0; } .foto[data-corte~="c"] { top: 0; } .foto[data-corte~="b"] { bottom: 0; }
+.foto img { object-position: var(--ox, 50%) var(--oy, 50%); } .foto[data-corte~="e"] { --ox: 0%; } .foto[data-corte~="d"] { --ox: 100%; } .foto[data-corte~="c"] { --oy: 0%; } .foto[data-corte~="b"] { --oy: 100%; }
 .cena.viva .foto { inset: auto; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .cena.viva .foto img { object-fit: fill; }
-/* fundo liso: a borda da foto some aos poucos, sem encostar no produto */
-.foto--lisa img { --mh: linear-gradient(90deg, transparent, #000 var(--fe, 3%), #000 calc(100% - var(--fd, 3%)), transparent); --mv: linear-gradient(transparent, #000 var(--fc, 3%), #000 calc(100% - var(--fb, 3%)), transparent); -webkit-mask: var(--mh), var(--mv); -webkit-mask-composite: source-in; mask: var(--mh) intersect, var(--mv); }
+/* a borda que aparece se desfaz: na foto de fundo liso, até perto do produto; na foto comum, só do lado que ficou à vista */
+.foto { transition: --fe .4s, --fd .4s, --fc .4s, --fb .4s; }
+.foto--lisa img, .foto--borda img { 
+  --mh: linear-gradient(90deg, #0000, #0002 calc(var(--fe) * .3), #000c calc(var(--fe) * .7), #000 var(--fe), #000 calc(100% - var(--fd)), #000c calc(100% - var(--fd) * .7), #0002 calc(100% - var(--fd) * .3), #0000);
+  --mv: linear-gradient(#0000, #0002 calc(var(--fc) * .3), #000c calc(var(--fc) * .7), #000 var(--fc), #000 calc(100% - var(--fb)), #000c calc(100% - var(--fb) * .7), #0002 calc(100% - var(--fb) * .3), #0000);
+  -webkit-mask: var(--mh), var(--mv); -webkit-mask-composite: source-in; mask: var(--mh) intersect, var(--mv); }
 .foto.falhou::after { content: "Esta foto não carregou"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--tinta-2); font-size: 40px; }
 
 /* marcas: o número é o mesmo da régua */
@@ -249,7 +260,9 @@ details .texto { padding: 2px 0 22px; }
   .fim { padding-bottom: 34px; margin-top: auto; }
   .acoes { position: sticky; padding: 14px var(--borda); }
   .foto { inset: calc(var(--topo) + 10px) 3% calc(var(--regua) + 30px) 41%; }
-  .foto:not(.foto--lisa)[data-i="0"] { inset: 0; }
+  .foto[data-corte~="e"] { left: 41%; } .foto[data-corte~="b"] { bottom: var(--regua); }
+  .foto:not(.foto--lisa)[data-i="0"] { inset: 0 0 var(--regua); }
+  .foto:not(.foto--lisa)[data-i="0"] img { object-fit: contain; object-position: 100% 50%; }
   .capa { left: 28px; right: auto; bottom: calc(var(--regua) + 34px); width: min(38vw, 620px); justify-items: start; gap: 0; opacity: calc(1 - var(--p) * 2.4); transform: translateX(calc(var(--p) * -60px)); }
   .explorando .capa, .rolou .capa { visibility: visible; opacity: calc(1 - var(--p) * 2.4); transition: none; }
   .capa__nome, .capa .bt--linha { display: block; } .capa__preco { display: block; } .capa .bt--linha { display: inline-flex; }
@@ -257,7 +270,7 @@ details .texto { padding: 2px 0 22px; }
   .capa .preco { margin-top: 20px; } .capa .preco strong { font-size: 26px; }
   .capa__bts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; pointer-events: auto; }
   .ferramentas, html:not(.explorando) .ferramentas { right: calc(var(--col) * var(--p) + 20px); bottom: calc(var(--regua) + 20px); }
-  .palco__quadro:has(.foto[data-i="0"]:not(.foto--lisa))::after { content: ""; position: absolute; z-index: 2; inset: 0; background: linear-gradient(80deg, color-mix(in srgb, var(--amb) 88%, transparent) 12%, transparent 56%); opacity: calc(1 - var(--p) * 1.6); pointer-events: none; }
+  .palco__quadro:has(.foto[data-i="0"]:not(.foto--lisa), .foto[data-i="0"][data-corte~="e"])::after { content: ""; position: absolute; z-index: 2; inset: 0; background: linear-gradient(80deg, color-mix(in srgb, var(--amb) 88%, transparent) 12%, transparent 56%); opacity: calc(1 - var(--p) * 1.6); pointer-events: none; }
   .tresd { inset: var(--topo) calc(var(--col) * var(--p)) var(--regua) 0; }
   .consulta { margin: auto; border-radius: 22px; }
   .recado { bottom: calc(var(--regua) + 24px); }
@@ -272,7 +285,6 @@ details .texto { padding: 2px 0 22px; }
 /* --- quadro da página inicial --- */
 :root[data-modo="vitrine"] { --topo: 0px; --regua: 64px; --texto: 206px; --palco: calc(100vh - var(--regua) - var(--texto)); --palco-min: var(--palco); --alto-acoes: 0px; --passo: 148px; }
 [data-modo="vitrine"], [data-modo="vitrine"] body { height: 100%; overflow: hidden; }
-[data-modo="vitrine"] .palco__quadro::before { display: none; }
 [data-modo="vitrine"] .paradas { height: var(--texto) !important; }
 [data-modo="vitrine"] .parada { padding: 18px 20px; } [data-modo="vitrine"] .parada h1 { font-size: 34px; } [data-modo="vitrine"] .parada h2 { font-size: 28px; } [data-modo="vitrine"] .parada .pares { margin-top: 8px; }
 [data-modo="vitrine"] .parada__texto { font-size: 17px; margin-top: 8px; }

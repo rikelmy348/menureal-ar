@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { arquivoDaLoja, conferirPublicacao, limparConteudo, linkSeguro, medidasInformadas, novoId, versaoPublica } from '../public/assets/exp/conteudo.mjs';
 import { acoes, corpo, desenhoMedidas, dividirDescricao, linkWhatsApp, pagina, paradas, parcelas, semFechar, tema, contraste } from '../public/assets/exp/modelo.mjs';
 import { DEMOS, demonstracao } from '../public/assets/exp/demos.mjs';
-import { caminho, deCasa, naFoto, naTela, noPonto } from '../public/assets/exp/camera.mjs';
+import { caminho, deCasa, enquadrar, naFoto, naTela, noPonto } from '../public/assets/exp/camera.mjs';
 import { conferirLeitura, semInvencao } from '../src/experiencias/ia.mjs';
 import { resumir } from '../src/experiencias/banco.mjs';
 import { lerCabecalho, semMetadados } from '../src/experiencias/fotos.mjs';
@@ -164,6 +164,29 @@ test('a câmera chega exatamente no ponto e volta para o lugar', () => {
 test('foto sem fundo liso nunca descobre a borda quando cobre a área', () => {
   const f = { l: 1600, a: 1000, lisa: false, sujeito: null }, u = { x: 0, y: 0, w: 390, h: 480 };
   for (const [x, y] of [[0, 0], [1, 1], [0.5, 0], [1, 0.2]]) { const c = noPonto(f, { x, y, area: [0.05, 0.05] }, u, 2), [ex, ey] = naTela(c, f, u, 0, 0), [dx, dy] = naTela(c, f, u, 1, 1); assert.ok(ex <= 0.01 && ey <= 0.01 && dx >= 389.99 && dy >= 479.99); }
+});
+
+/** Celular na capa, celular explorando, computador na capa e computador com a coluna aberta. */
+const TELAS = [{ x: 12, y: 64, w: 366, h: 366, v: { x: 0, y: 0, w: 390, h: 508 } }, { x: 12, y: 190, w: 366, h: 180, v: { x: 0, y: 126, w: 390, h: 260 } }, { x: 558, y: 82, w: 762, h: 586, v: { x: 0, y: 0, w: 1360, h: 708 } }, { x: 24, y: 82, w: 836, h: 586, v: { x: 0, y: 0, w: 884, h: 708 } }];
+const cantos = (c, f, u) => [...naTela(c, f, u, 0, 0), ...naTela(c, f, u, 1, 1)];
+test('foto comum de qualquer formato: de perto cobre o palco; inteira, não corta nenhum ponto', () => {
+  for (const [l, a] of [[1600, 1000], [900, 1600], [1200, 1200], [1080, 2340], [2400, 700]]) for (const u of TELAS) {
+    const pontos = [{ x: 0.02, y: 0.03 }, { x: 0.97, y: 0.5 }, { x: 0.5, y: 0.98, area: [0.08, 0.05] }], f = { l, a, lisa: false, sujeito: null }, v = u.v; f.casa = enquadrar(f, pontos);
+    const [ex, ey, dx, dy] = cantos(deCasa(f, u), f, u), perto = 0.01, onde = `${l}x${a} em ${v.w}x${v.h}`;
+    assert.ok((ex <= v.x + perto && dx >= v.x + v.w - perto) || (ex >= v.x - perto && dx <= v.x + v.w + perto), 'corte de um lado só: ' + onde);
+    assert.ok((ey <= v.y + perto && dy >= v.y + v.h - perto) || (ey >= v.y - perto && dy <= v.y + v.h + perto), 'corte em cima ou embaixo: ' + onde);
+    for (const p of pontos) {
+      const [x, y] = naTela(deCasa(f, u), f, u, p.x, p.y); assert.ok(x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h, 'ponto fora da vista inteira: ' + onde);
+      const c = cantos(noPonto(f, p, u, 2), f, u); assert.ok(c[0] <= v.x + perto && c[1] <= v.y + perto && c[2] >= v.x + v.w - perto && c[3] >= v.y + v.h - perto, 'fundo à mostra de perto: ' + onde);
+    }
+  }
+});
+test('produto cortado pela borda da foto fica preso nela; faixa comprida fica no meio', () => {
+  const cortada = { l: 1600, a: 1600, lisa: true, sujeito: [0.06, 0.25, 0.94, 0.75] }, faixa = { l: 1536, a: 340, lisa: true, sujeito: [0.068, 0.028, 0.914, 0.972] };
+  for (const u of TELAS) {
+    const v = u.v, [, , dx, dy] = cantos(deCasa(cortada, u), cortada, u); assert.ok(dx >= v.x + v.w - 0.01 && dy >= v.y + v.h - 0.01, 'a borda cortada apareceu');
+    const [, ey, , fy] = cantos(deCasa(faixa, u), faixa, u), meio = (ey + fy) / 2; assert.ok(Math.abs(meio - (u.y + u.h / 2)) < u.h * 0.06, 'a faixa saiu do meio');
+  }
 });
 
 // --- arquivos ---------------------------------------------------------------

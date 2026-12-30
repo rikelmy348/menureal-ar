@@ -3,6 +3,7 @@
    O mesmo código monta a página no servidor (o cliente e o Google recebem tudo
    pronto) e na prévia do painel. Nada aqui depende do navegador.
    ========================================================================= */
+import { cortes } from './camera.mjs';
 import { CATEGORIAS, DISPONIBILIDADES, LADOS, MENSAGEM_PADRAO } from './conteudo.mjs';
 
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -182,9 +183,10 @@ export function informacoes(d) {
 
 /** Largura do desbotado em cada borda: até perto do produto, nunca em cima dele. */
 function esmaecer(f) {
-  const q = f.sujeito || [0.03, 0.03, 0.94, 0.94], p = (v) => Math.round(Math.min(0.1, Math.max(0.004, v * 0.85)) * 1000) / 10 + '%';
+  const q = f.sujeito || [0.03, 0.03, 0.94, 0.94], p = (v) => (v < 0.002 ? '0%' : Math.round(Math.min(0.16, Math.max(0.004, v * 0.9)) * 1000) / 10 + '%');
   return `--fe:${p(q[0])};--fd:${p(1 - q[0] - q[2])};--fc:${p(q[1])};--fb:${p(1 - q[1] - q[3])}`;
 }
+const ladosCortados = (f) => cortes(f).map((v, i) => (v ? 'edcb'[i] : '')).filter(Boolean).join(' ');       // esquerda, direita, cima, baixo
 const srcset = (f) => [[f.p, Math.min(360, f.l)], [f.m, Math.min(1080, f.l)], [f.g, f.l]].filter((x, i, l) => x[0] && l.findIndex((y) => y[0] === x[0]) === i).map(([u, w]) => `/${esc(u)} ${w}w`).join(', ');
 const TAMANHO = '(min-width: 900px) 64vw, 100vw';
 
@@ -202,7 +204,7 @@ export function corpo(d, { link, previa = false, vitrine = false } = {}) {
   <section class="palco" aria-label="Fotos de ${nome}">
     <div class="palco__quadro">
       <div class="palco__fundo"${f0 && !f0.lisa && f0.borrado ? ` style="background-image:url('${esc(f0.borrado)}')"` : ''}></div>
-      <div class="cena">${d.fotos.map((f, i) => `<div class="foto${f.lisa ? ' foto--lisa' : ''}" data-i="${i}"${f.lisa ? ` style="${esmaecer(f)}"` : ''}>${i ? '' : `<img src="/${esc(f.m)}" srcset="${srcset(f)}" sizes="${TAMANHO}" width="${f.l}" height="${f.a}" alt="${nome}" fetchpriority="high" draggable="false">`}</div>`).join('')}</div>
+      <div class="cena">${d.fotos.map((f, i) => `<div class="foto${f.lisa ? ' foto--lisa' : ''}" data-i="${i}"${f.lisa ? ` data-corte="${ladosCortados(f)}" style="${esmaecer(f)}"` : ''}>${i ? '' : `<img src="/${esc(f.m)}" srcset="${srcset(f)}" sizes="${TAMANHO}" width="${f.l}" height="${f.a}" alt="${nome}" fetchpriority="high" draggable="false">`}</div>`).join('')}</div>
       <svg class="linha-cota" aria-hidden="true"><path class="linha-cota__halo"/><path class="linha-cota__traco"/></svg>
       <div class="marcas">${s.map((x, i) => (x.ponto ? `<button class="marca" type="button" data-i="${i}" aria-label="Detalhe ${x.n}: ${esc(x.ponto.titulo)}"><i>${x.n}</i></button>` : '')).join('')}</div>
       ${tem3d ? '<div class="tresd" hidden></div>' : ''}
@@ -248,7 +250,7 @@ export function pagina(d, { origem, caminho, previa = false, vitrine = false } =
   const google = d.demo || previa ? null : { '@context': 'https://schema.org', '@type': 'Product', name: p.nome, description: d.descricao || undefined, category: p.categoria || undefined, image: d.fotos.slice(0, 4).map((x) => abs(x.g)),
     offers: p.preco > 0 ? { '@type': 'Offer', price: p.preco.toFixed(2), priceCurrency: 'BRL', url: link, availability: 'https://schema.org/' + (p.esgotado || d.disponibilidade === 'esgotado' ? 'OutOfStock' : d.disponibilidade === 'encomenda' ? 'PreOrder' : 'InStock'), seller: { '@type': 'Organization', name: d.loja.nome } } : undefined };
   return `<!doctype html>
-<html lang="pt-BR" data-tom="${t.escuro ? 'escuro' : 'claro'}" data-fonte="${esc(d.loja.fonte || 'moderno')}"${vitrine ? ' data-modo="vitrine"' : ''} style="${estiloDoTema(t)}">
+<html lang="pt-BR" data-tom="${t.escuro ? 'escuro' : 'claro'}" data-fonte="${esc(d.loja.fonte || 'moderno')}"${d.fotos.some((x) => cortes(x)[2]) ? ' data-foto="cheia"' : ''}${vitrine ? ' data-modo="vitrine"' : ''} style="${estiloDoTema(t)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
