@@ -1,0 +1,18 @@
+{
+  "name": "Menu Real Vision",
+  "short_name": "Vision",
+  "description": "Inteligência visual artificial para empresas.",
+  "lang": "pt-BR",
+  "id": "/vision/app",
+  "start_url": "/vision/app",
+  "scope": "/vision/",
+  "display": "standalone",
+  "background_color": "#1A1B1D",
+  "theme_color": "#1A1B1D",
+  "icons": [
+    { "src": "/vision/estatico/img/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/vision/estatico/img/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/vision/estatico/img/icone-mascara.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "Nova análise", "url": "/vision/app/nova", "icons": [{ "src": "/vision/estatico/img/icone-192.png", "sizes": "192x192" }] }]
+}

@@ -50,7 +50,11 @@ export function Dialogo({ aberto, aoFechar, titulo, children, pe, largo = false,
     const d = ref.current;
     if (!d) return undefined;
     if (aberto && !d.open) d.showModal();
-    if (!aberto && d.open) d.close();
+    if (!aberto && d.open) {
+      d.close();
+      // o botão que abriu a janela pode ter sumido ou travado: o foco vai para o conteúdo, não para o topo da página
+      requestAnimationFrame(() => { const f = document.activeElement; if (!f || f === document.body || f.classList.contains('pular')) { const c = document.getElementById('conteudo'); if (c) c.focus({ preventScroll: true }); } });
+    }
     document.documentElement.classList.toggle('sem-rolagem', Boolean(aberto));
     return () => document.documentElement.classList.remove('sem-rolagem');
   }, [aberto]);

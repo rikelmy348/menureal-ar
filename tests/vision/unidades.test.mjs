@@ -99,3 +99,8 @@ test('situação do plano', () => {
   assert.equal(situacao({ plano: 'inicial', plano_ate: ontem }), 'vencido');
   assert.equal(situacao({ plano: 'inicial', plano_ate: amanha, suspensa: 1 }), 'suspenso');
 });
+test('conferência: a hipótese não repete o "pode ser" que a tela já escreve', () => {
+  const a = analiseDeExemplo();
+  a.observacoes[1].significado = 'Pode ser umidade constante.';
+  assert.equal(conferirAnalise(a, { modulo: 'stock', vista: [1600, 1200] }).observacoes[0].significado, 'Umidade constante.');
+});

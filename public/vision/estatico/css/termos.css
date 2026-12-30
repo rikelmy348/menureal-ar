@@ -1,0 +1,13 @@
+/* Menu Real Vision: termos e privacidade */
+.termos__topo { padding: 20px 20px 0; max-width: 760px; margin-inline: auto; }
+.termos { max-width: 760px; margin-inline: auto; padding: clamp(32px, 7vw, 72px) 20px 96px; display: grid; gap: 40px; }
+.termos h1 { font-size: clamp(2rem, 1.5rem + 2.4vw, 3rem); font-stretch: 110%; font-weight: 600; line-height: 1.08; letter-spacing: -.03em; }
+.termos__resumo { font-size: 1.1875rem; line-height: 1.5; color: var(--texto-2); }
+.termos section { display: grid; gap: 13px; }
+.termos h2 { font-size: 1.375rem; font-stretch: 105%; font-weight: 600; letter-spacing: -.015em; line-height: 1.25; }
+.termos h3 { font-size: 1.0625rem; font-weight: 600; margin-top: 8px; }
+.termos p, .termos li { color: var(--texto-2); max-width: 42rem; }
+.termos strong { color: var(--texto); font-weight: 600; }
+.termos ul { display: grid; gap: 9px; }
+.termos li { position: relative; padding-left: 20px; }
+.termos li::before { content: ""; position: absolute; left: 1px; top: .68em; width: 9px; height: 1.75px; background: var(--texto-3); }

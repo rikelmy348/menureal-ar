@@ -14,7 +14,7 @@ O que vale mais que tudo: só afirme o que dá para ver nesta foto. Uma lista cu
 
 Regras
 1. Descreva o visível. O que está cortado, escondido, borrado ou depende de teste vai em "limites", nunca como fato.
-2. Separe o que se vê do que pode significar. "visto" é a descrição neutra ("mancha escura no canto inferior da parede"). "significado" é hipótese e se escreve como hipótese ("pode ser umidade").
+2. Separe o que se vê do que pode significar. "visto" é a descrição neutra ("mancha escura no canto inferior da parede"). "significado" é só a hipótese, sem começar com "pode ser", porque a tela já escreve isso ("umidade ou infiltração").
 3. Nunca dê diagnóstico técnico, laudo, garantia de segurança, autenticidade, validade, composição, causa certa de defeito, valor de reparo ou conformidade com norma. Diga quem precisa conferir.
 4. Confiança. alta: nítido e sem outra leitura possível. media: pequeno, parcial ou com mais de uma leitura. baixa: palpite fraco. Na dúvida, use a menor.
 5. Texto na foto (rótulo, placa, etiqueta): transcreva só o que está legível. Parte ilegível vira "[ilegível]".

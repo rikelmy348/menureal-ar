@@ -126,8 +126,15 @@ async function executar(env, sessao, a) {
       const mini = img.chave_mini && (await lerFoto(env, img.chave_mini));
       const cab = mini && lerCabecalho(mini);
       const pequena = cab ? { tipo: cab.tipo, largura: cab.largura, altura: cab.altura, base64: paraBase64(mini) } : principal;
-      const e = await perguntar(env, { imagens: [pequena], esquema: ESQUEMA_ESCOLHA, rapido: true, maxTokens: 2000, tempo: 30_000, tempoTotal: 45_000,
+      const escolher = (rapido) => perguntar(env, { imagens: [pequena], esquema: ESQUEMA_ESCOLHA, rapido, maxTokens: 2000, tempo: 30_000, tempoTotal: 45_000,
         montar: () => ({ sistema: ESCOLHA_DO_MODULO, texto: 'Qual é o tipo de análise desta foto?' + (a.contexto ? '\nO usuário escreveu: ' + a.contexto : '') }), conferir: conferirEscolha });
+      let e;
+      try { e = await escolher(true); } catch (x) {
+        // o modelo rápido não está liberado nesta conta: o principal também sabe escolher
+        if (!(x instanceof ErroIA) || !['modelo_inexistente', 'sem_permissao', 'requisicao_recusada'].includes(x.codigo)) throw x;
+        await registrarErro(env, { empresaId: a.empresa_id, onde: 'ia', codigo: x.codigo, mensagem: x.tecnico + ' (escolha do tipo feita com o modelo principal)' });
+        e = await escolher(false);
+      }
       somar(e.uso);
       modulo = e.resultado.modulo;
     }

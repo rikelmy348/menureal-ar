@@ -44,7 +44,7 @@ export function montarEsquema(modulo, { comparacao = false } = {}) {
       tipo: uma(Object.keys(m.tipos)),
       titulo: str('Até 8 palavras'),
       visto: str('O que aparece na foto, de forma neutra'),
-      significado: str('O que pode ser, escrito como hipótese. Vazio se não houver.'),
+      significado: str('Continuação da frase "Pode ser…". Vazio se não houver hipótese razoável.'),
       prioridade: uma(PRIORIDADE), confianca: uma(CONFIANCA), caixa: caixa()
     }))
   };
@@ -71,6 +71,9 @@ const itens = (v, max) => (Array.isArray(v) ? v : []).filter((x) => x && typeof 
 const textos = (v, max, tam) => (Array.isArray(v) ? v : []).map((x) => limpar(x, tam)).filter(Boolean).slice(0, max);
 /** Alguns modelos mudam maiúsculas nos valores combinados: compara sem diferenciar. */
 const escolher = (v, valores, padrao) => { const t = String(v == null ? '' : v).toLowerCase().trim(); return valores.includes(t) ? t : padrao; };
+
+/** A tela escreve "Pode ser:" antes da hipótese; tira a repetição se a IA também escrever. */
+const hipotese = (t) => { const s = t.replace(/^(isso |isto |talvez )?(pode|poderia|deve) (ser|indicar|ter sido|significar)\s+/i, ''); return s ? s[0].toUpperCase() + s.slice(1) : ''; };
 
 /** Caixa em pixels → [x, y, largura, altura] em frações da foto (0 a 1), ou null. */
 export function lerCaixa(c, [largura, altura]) {
@@ -107,7 +110,7 @@ export function conferirAnalise(bruto, { modulo, vista, comparacao = false }) {
   })).filter((c) => c.rotulo && c.valor);
   const tipos = Object.keys(m.tipos);
   const observacoes = itens(bruto.observacoes, 12).map((o) => ({
-    tipo: escolher(o.tipo, tipos, tipos[tipos.length - 1]), titulo: limpar(o.titulo, 90), visto: limpar(o.visto, 400), significado: limpar(o.significado, 400),
+    tipo: escolher(o.tipo, tipos, tipos[tipos.length - 1]), titulo: limpar(o.titulo, 90), visto: limpar(o.visto, 400), significado: hipotese(limpar(o.significado, 400)),
     prioridade: escolher(o.prioridade, PRIORIDADE, 'media'), confianca: escolher(o.confianca, CONFIANCA, 'media'), caixa: lerCaixa(o.caixa, vista)
   })).filter((o) => o.titulo && o.visto);
   const mudancas = comparacao ? itens(bruto.comparacao, 12).map((x) => ({

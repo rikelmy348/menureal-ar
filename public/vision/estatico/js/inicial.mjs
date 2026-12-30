@@ -1,6 +1,6 @@
 /* Menu Real Vision: página de apresentação (palco interativo, números reais dos planos, login já feito) */
 import { html, render, useState } from '../vendor/preact.mjs';
-import { Certeza, FotoMarcada, Icone, marcasDe, modoDe } from './foto-marcada.mjs';
+import { Certeza, FotoMarcada, Icone, Numero, marcasDe } from './foto-marcada.mjs';
 import { MODULOS, ORDEM_MODULOS } from './catalogo.mjs';
 import { EXEMPLOS } from './exemplos.mjs';
 
@@ -34,7 +34,7 @@ function Palco() {
       <p class="t-2a">${ex.resumoCurto}</p>
       <div class="palco__itens">
         ${itens.map((o, i) => html`<div key=${modulo + o.id} class="palco__item" onClick=${() => setAtiva(o.id === ativa ? '' : o.id)}>
-          <span class=${'numero numero--' + modoDe(o)}>${modoDe(o) === 'ok' ? html`<${Icone} nome="certo"/>` : i + 1}</span>
+          <${Numero} item=${o} n=${i + 1}/>
           <strong>${o.titulo}</strong>
           <p>${o.visto}</p>
           <div class="palco__linha"><${Certeza} item=${o}/>

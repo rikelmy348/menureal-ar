@@ -1,3 +1,17 @@
+# Menu Real
+
+Um site, dois produtos:
+
+- **Menu Real Vision** (`/vision`): inteligência visual artificial para empresas. A foto do celular vira
+  análise estruturada, pontos a conferir e relatório. Arquitetura, variáveis, instalação e testes em
+  [ARQUITETURA-VISION.md](ARQUITETURA-VISION.md).
+- **MenuReal 3D** (`/3d` e o endereço de cada loja): catálogo 3D para lojas. É o assunto do resto deste
+  arquivo e de [ARQUITETURA.md](ARQUITETURA.md).
+
+Qual dos dois abre em `/` é escolhido em `/vision/dono`.
+
+---
+
 # MenuReal 3D — seus produtos, em uma nova dimensão
 
 **Plataforma para qualquer loja de produtos físicos** (roupas e calçados, móveis, eletrônicos,

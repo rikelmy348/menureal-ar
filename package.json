@@ -4,7 +4,8 @@
   "description": "MenuReal AR: cardápio e catálogo digital com 3D e realidade aumentada",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test": "node --test --test-concurrency=1 tests/vision/*.test.mjs"
   },
   "devDependencies": {
     "wrangler": "4.147.0"

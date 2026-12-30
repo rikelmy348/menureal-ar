@@ -14,14 +14,19 @@
 
 /* ---------- abertura ---------- */
 .abertura { padding-block: clamp(36px, 6.4vw, 84px) 0; display: grid; gap: 26px; }
-.abertura__titulo { font-size: clamp(2.75rem, 1.1rem + 7.1vw, 6.5rem); font-stretch: 112%; font-weight: 600; line-height: .97; letter-spacing: -.042em; text-wrap: balance; margin-left: -.045em; }
-.abertura__texto { display: grid; gap: 20px; max-width: 34rem; font-size: 1.0938rem; color: var(--texto-2); }
+.abertura__titulo { font-size: clamp(2.6875rem, .6rem + 8.35vw, 7.25rem); font-stretch: 112%; font-weight: 600; line-height: .97; letter-spacing: -.043em; margin-left: -.045em; }
+.abertura__titulo span { display: block; }
+.abertura__texto { display: grid; gap: 20px; font-size: 1.0938rem; color: var(--texto-2); }
+.abertura__texto > p:first-child { max-width: 36rem; }
 .abertura__acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 479px) { .abertura__acoes .botao { flex: 1 1 100%; } }
 .abertura__aviso { padding: 12px 16px; border: 1.5px dashed var(--voce); border-radius: var(--raio); color: var(--voce); font-size: .9375rem; }
 @media (min-width: 960px) {
-  .abertura { grid-template-columns: minmax(0, 7.4fr) minmax(0, 4.6fr); column-gap: 48px; row-gap: 60px; align-items: end; }
-  .abertura__texto { padding-bottom: .5rem; }
-  .palco { grid-column: 1 / -1; }
+  .abertura { row-gap: 40px; }
+  .abertura__texto { grid-template-columns: minmax(0, 1fr) auto; column-gap: 64px; row-gap: 8px; align-items: center; margin-bottom: 18px; }
+  .abertura__texto > p:first-child { grid-row: span 2; font-size: 1.1875rem; line-height: 1.5; }
+  .abertura__nota { grid-column: 2; }
+  .abertura__aviso { grid-column: 1 / -1; margin-top: 10px; }
 }
 
 /* ---------- palco: a foto lida ---------- */
@@ -41,6 +46,7 @@
 .palco__item p { grid-column: 2; font-size: .9063rem; line-height: 1.45; color: var(--texto-2); }
 .palco__linha { grid-column: 2; display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; margin-top: 5px; }
 .palco__nota { padding: 13px var(--margem); border-top: 1px solid var(--linha-fraca); font-size: .875rem; color: var(--texto-3); }
+@media (max-width: 439px) { .palco__abas .icone { display: none; } .palco__abas button { padding: 0 8px; } }
 @media (min-width: 720px) { .palco { margin-inline: 0; border-radius: var(--raio-g); overflow: hidden; } .palco__ficha { padding: 26px 26px 18px; } .palco__nota { padding-inline: 26px; } }
 @media (min-width: 1060px) {
   .palco { grid-template-columns: minmax(0, 1fr) 404px; }
@@ -60,15 +66,18 @@
 /* a regra do traço */
 .certezas__lista { display: grid; gap: 34px; }
 .certezas__lista li { display: grid; gap: 7px; align-content: start; }
-.amostra { position: relative; display: block; height: clamp(104px, 13vw, 168px); border-radius: 4px; border: 2.5px solid var(--texto); margin-bottom: 12px; }
-.amostra i { position: absolute; left: -2.5px; top: -2.5px; min-width: 34px; height: 34px; display: grid; place-items: center; background: var(--texto); color: var(--fundo); font-style: normal; font-weight: 700; border-radius: 4px 0 4px 0; }
-.amostra--voce { border: 0; background:
-  repeating-linear-gradient(90deg, var(--voce) 0 13px, transparent 13px 22px) top / 100% 2.5px no-repeat, repeating-linear-gradient(90deg, var(--voce) 0 13px, transparent 13px 22px) bottom / 100% 2.5px no-repeat,
-  repeating-linear-gradient(0deg, var(--voce) 0 13px, transparent 13px 22px) left / 2.5px 100% no-repeat, repeating-linear-gradient(0deg, var(--voce) 0 13px, transparent 13px 22px) right / 2.5px 100% no-repeat; }
-.amostra--voce i { left: 0; top: 0; background: var(--voce); }
-.amostra--ok { border-color: var(--ok); }
-.amostra--ok i { background: var(--ok); }
-.amostra .icone { stroke-width: 2.75; }
+.amostra { position: relative; display: block; height: clamp(150px, 15vw, 196px); border-radius: 4px; border: 2.5px solid #fff; margin-bottom: 12px; background: #111213 url("../img/exemplo-stock.jpg") no-repeat; background-size: 1450px auto; background-position: calc(50% + 191px) 50%; box-shadow: 0 0 0 1px var(--linha); }
+.amostra i { position: absolute; left: -2.5px; top: -2.5px; min-width: 34px; height: 34px; display: grid; place-items: center; background: #fff; color: #1A1B1D; font-style: normal; font-weight: 700; border-radius: 4px 0 4px 0; }
+.amostra--voce, .amostra--ok { background-position: calc(50% - 33px) calc(50% + 45px); }
+.amostra--voce { border: 0; }
+.amostra--voce::before { content: ""; position: absolute; inset: 0; border-radius: 4px; background:
+  repeating-linear-gradient(90deg, var(--traco-voce) 0 13px, transparent 13px 22px) top / 100% 2.5px no-repeat, repeating-linear-gradient(90deg, var(--traco-voce) 0 13px, transparent 13px 22px) bottom / 100% 2.5px no-repeat,
+  repeating-linear-gradient(0deg, var(--traco-voce) 0 13px, transparent 13px 22px) left / 2.5px 100% no-repeat, repeating-linear-gradient(0deg, var(--traco-voce) 0 13px, transparent 13px 22px) right / 2.5px 100% no-repeat; }
+.amostra--voce i { left: 0; top: 0; background: var(--traco-voce); }
+.amostra--ok { border-color: var(--traco-ok); }
+.amostra--ok i { background: var(--traco-ok); }
+.amostra--ok i { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 9px; }
+.amostra .icone { width: 16px; height: 16px; stroke-width: 3; }
 @media (min-width: 760px) { .certezas__lista { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; } }
 .separacao { display: grid; margin-top: clamp(40px, 5vw, 64px); border-top: 1px solid var(--linha); }
 .separacao div { display: grid; gap: 3px; padding: 18px 0; border-bottom: 1px solid var(--linha-fraca); }

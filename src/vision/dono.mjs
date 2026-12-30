@@ -109,26 +109,30 @@ export async function acaoDoDono(req, env) {
   throw new ErroVision(400, 'acao_invalida', 'Ação desconhecida.');
 }
 
-/** Teste real: manda uma imagem pequena (um círculo vermelho) para o provedor e confere a resposta. */
+/** Teste real: manda uma imagem pequena (um círculo vermelho) para os dois modelos (o que analisa e o que escolhe o tipo) e confere a resposta. */
 export async function testarIA(req, env) {
   await exigirDono(req, env);
   if (!(await dentroDoLimite(env, 'vision:teste-ia', 20, 36e5))) throw new ErroVision(429, 'muitos_testes', 'Muitos testes nesta hora. Espere um pouco.', { esperar: 600 });
   const inicio = Date.now();
-  let teste;
+  let teste, parte = '';
+  const pedir = (rapido) => perguntar(env, {
+    imagens: [{ tipo: 'image/png', largura: 256, altura: 256, base64: CIRCULO }], rapido, maxTokens: 4000, tempo: 45_000, tempoTotal: 60_000,
+    esquema: { type: 'object', properties: { forma: { type: 'string', enum: ['circulo', 'quadrado', 'triangulo', 'outra'] }, cor: { type: 'string', enum: ['vermelho', 'azul', 'verde', 'outra'] } }, required: ['forma', 'cor'], additionalProperties: false },
+    montar: () => ({ sistema: 'Responda só com o que aparece na imagem.', texto: 'Qual é a forma e a cor da figura?' }),
+    conferir: (x) => { if (!x || !x.forma) throw new ErroIA('resposta_invalida', 'teste sem resposta'); return x; }
+  });
   try {
-    const r = await perguntar(env, {
-      imagens: [{ tipo: 'image/png', largura: 256, altura: 256, base64: CIRCULO }], rapido: true, maxTokens: 2000, tempo: 45_000, tempoTotal: 60_000,
-      esquema: { type: 'object', properties: { forma: { type: 'string', enum: ['circulo', 'quadrado', 'triangulo', 'outra'] }, cor: { type: 'string', enum: ['vermelho', 'azul', 'verde', 'outra'] } }, required: ['forma', 'cor'], additionalProperties: false },
-      montar: () => ({ sistema: 'Responda só com o que aparece na imagem.', texto: 'Qual é a forma e a cor da figura?' }),
-      conferir: (x) => { if (!x || !x.forma) throw new ErroIA('resposta_invalida', 'teste sem resposta'); return x; }
-    });
+    const r = await pedir(false);
+    const segundos = Math.round((Date.now() - inicio) / 100) / 10;
+    parte = 'O modelo principal funciona, mas o que reconhece o tipo da foto falhou. ';
+    const rapido = await pedir(true);
     const viu = String(r.resultado.forma).toLowerCase() === 'circulo' && String(r.resultado.cor).toLowerCase() === 'vermelho';
-    teste = { ok: true, viu, provedor: r.provedor, modelo: r.modelo, segundos: Math.round((Date.now() - inicio) / 100) / 10, em: agora(),
-      avisos: r.falhas.map((f) => ({ codigo: f.codigo, mensagem: texto(f.tecnico, 300), resolver: COMO_RESOLVER[f.codigo] || '' })) };
+    teste = { ok: true, viu, provedor: r.provedor, modelo: r.modelo, modeloRapido: rapido.modelo, segundos, em: agora(),
+      avisos: [...r.falhas, ...rapido.falhas].map((f) => ({ codigo: f.codigo, mensagem: texto(f.tecnico, 300), resolver: COMO_RESOLVER[f.codigo] || '' })) };
   } catch (e) {
     if (!(e instanceof ErroIA)) throw e;
     await registrarErro(env, { onde: 'teste da IA', codigo: e.codigo, mensagem: e.tecnico });
-    teste = { ok: false, codigo: e.codigo, mensagem: texto(e.tecnico, 300) || e.message, resolver: COMO_RESOLVER[e.codigo] || '', em: agora() };
+    teste = { ok: false, codigo: e.codigo, mensagem: texto(e.tecnico, 300) || e.message, resolver: parte + (COMO_RESOLVER[e.codigo] || ''), em: agora() };
   }
   await gravarConfig(env, 'vision_teste_ia', teste);
   return responder({ teste });

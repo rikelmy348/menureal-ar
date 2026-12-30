@@ -33,22 +33,28 @@ export function marcasDe(lista, rotulo) {
   return (lista || []).filter((i) => i.estado !== 'removido').map((i, k) => ({ id: i.id, n: k + 1, caixa: i.caixa, modo: modoDe(i), rotulo: i[rotulo] })).filter((m) => m.caixa);
 }
 
+/** Número do item na lista, igual ao selo da foto (com um sinal quando uma pessoa já conferiu). */
+export function Numero({ item, n }) {
+  const m = modoDe(item);
+  return html`<span class=${'numero numero--' + m}>${n}${m === 'ok' && html`<${Icone} nome="certo"/>`}</span>`;
+}
+
 const SELO = 28;
 /** Evita que dois números caiam no mesmo lugar: empurra o segundo para o lado. */
 function posicionar(marcas, largura, altura) {
   const postos = [];
   return marcas.map((m) => {
-    const [x, y, l] = m.caixa;
+    const [x, y, l] = m.caixa, larg = m.modo === 'ok' ? SELO + 14 : SELO;
     let px = x * largura, py = y * altura - SELO;
     if (py < 2) py = y * altura + 2;
-    px = Math.min(Math.max(2, px), largura - SELO - 2);
+    px = Math.min(Math.max(2, px), largura - larg - 2);
     for (let i = 0; i < 12; i++) {
-      const choque = postos.find((p) => Math.abs(p[0] - px) < SELO + 2 && Math.abs(p[1] - py) < SELO + 2);
+      const choque = postos.find((p) => px - p[0] < p[2] + 2 && p[0] - px < larg + 2 && Math.abs(p[1] - py) < SELO + 2);
       if (!choque) break;
-      px = choque[0] + SELO + 4;
+      px = choque[0] + choque[2] + 4;
       if (px > Math.min(largura - SELO, (x + l) * largura + SELO)) { px = Math.max(2, x * largura); py = choque[1] + SELO + 4; }
     }
-    postos.push([px, py]);
+    postos.push([px, py, larg]);
     return { ...m, px, py };
   });
 }
@@ -76,7 +82,7 @@ export function FotoMarcada({ src, alt, largura, altura, marcas = [], ativa = ''
       })}
     </svg>
     ${comPosto.map((m, i) => html`<button key=${m.id} type="button" class=${'selo selo--' + m.modo + (m.id === ativa ? ' ativa' : '')} style=${{ left: m.px + 'px', top: m.py + 'px', animationDelay: 240 + i * 130 + 'ms' }}
-      onClick=${() => aoTocar && aoTocar(m.id)} aria-label=${'Marca ' + m.n + ': ' + m.rotulo} aria-pressed=${m.id === ativa}>${m.modo === 'ok' ? html`<${Icone} nome="certo"/>` : m.n}</button>`)}
+      onClick=${() => aoTocar && aoTocar(m.id)} aria-label=${'Marca ' + m.n + ': ' + m.rotulo} aria-pressed=${m.id === ativa}>${m.n}${m.modo === 'ok' && html`<${Icone} nome="certo"/>`}</button>`)}
     ${children}
   </div>`;
 }

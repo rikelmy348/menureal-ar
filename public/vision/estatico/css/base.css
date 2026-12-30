@@ -155,7 +155,7 @@ a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 1px
 .grupo-traco.ativa .traco:not(.traco--sombra) { stroke-width: 3.25; }
 .selo {
   position: absolute; z-index: 1; min-width: 26px; height: 26px; padding: 0 7px; margin: -1px;
-  display: grid; place-items: center;
+  display: flex; align-items: center; justify-content: center; gap: 3px;
   border-radius: 5px; background: var(--traco-visto); color: #1A1B1D;
   font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
   transition: opacity .2s, background-color .25s;
@@ -163,15 +163,15 @@ a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 1px
 .selo::after { content: ""; position: absolute; inset: -9px; }
 .selo--voce { background: var(--traco-voce); }
 .selo--ok { background: var(--traco-ok); }
-.selo .icone { width: 15px; height: 15px; stroke-width: 2.75; }
+.selo .icone { width: 13px; height: 13px; stroke-width: 3.25; }
 .tem-ativa .selo:not(.ativa) { opacity: .45; }
 .foto-marcada .selo:focus-visible { outline-color: #fff; }
 
 /* número do item na lista, igual ao selo da foto */
-.numero { flex: none; min-width: 24px; height: 24px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 5px; border: 1.5px solid var(--texto-3); font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; color: var(--texto); }
+.numero { flex: none; min-width: 24px; height: 24px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; border-radius: 5px; border: 1.5px solid var(--texto-3); font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; color: var(--texto); }
 .numero--voce { border: 1.5px dashed var(--voce); color: var(--voce); }
 .numero--ok { border-color: var(--ok); color: var(--ok); }
-.numero .icone { width: 14px; height: 14px; stroke-width: 2.6; }
+.numero .icone { width: 12px; height: 12px; stroke-width: 3.25; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
