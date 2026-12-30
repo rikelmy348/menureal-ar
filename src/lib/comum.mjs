@@ -19,7 +19,7 @@ export function erroComStatus(msg, status) { const e = new Error(msg); e.status 
 // ---------------------------------------------------------------------------
 export const SLUG_OK = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
 const RESERVADOS = new Set(['api', 'assets', 'vendor', 'tools', 'index', 'admin', 'entrar', 'menureal', 'demo', 'criar', 'cadastro', 'contato',
-  'recuperar', 'suporte', 'planos', 'precos', 'termos', 'privacidade', 'login', 'painel', 'conta', 'ajuda', 'www', 'app']);
+  'recuperar', 'suporte', 'planos', 'precos', 'termos', 'privacidade', 'login', 'painel', 'conta', 'ajuda', 'www', 'app', 'vision']);
 export function slugValido(s) { return SLUG_OK.test(s || '') && !RESERVADOS.has(s); }
 /** IP de quem chamou (para o limite de tentativas). */
 export function ipDe(req) { return req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for') || 'local'; }
@@ -70,9 +70,9 @@ function iguais(a, b) {
   let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
   return d === 0;
 }
-export async function hashSenha(senha) {
+export async function hashSenha(senha, iteracoes = ITERACOES) {
   const sal = crypto.getRandomValues(new Uint8Array(16));
-  return 'pbkdf2$' + ITERACOES + '$' + b64(sal) + '$' + b64(await pbkdf2(senha, sal, ITERACOES));
+  return 'pbkdf2$' + iteracoes + '$' + b64(sal) + '$' + b64(await pbkdf2(senha, sal, iteracoes));
 }
 export async function conferirSenha(senha, guardado) {
   const [tipo, it, sal, h] = String(guardado || '').split('$');

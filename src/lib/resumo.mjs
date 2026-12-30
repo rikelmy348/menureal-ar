@@ -53,7 +53,7 @@ function htmlResumo(loja, r, origem) {
 
 export function emailConfigurado(env) { return Boolean(env.RESEND_API_KEY && env.EMAIL_REMETENTE); }
 
-async function enviar(env, para, assunto, html, texto) {
+export async function enviar(env, para, assunto, html, texto) {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' },

@@ -10,7 +10,7 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     // O Worker atende /api/* e as páginas (para a prévia do link); arquivos saem direto
-    "run_worker_first": ["/*", "!/assets/*", "!/vendor/*", "!/app.js", "!/style.css", "!/glb.mjs", "!/favicon.ico", "!/robots.txt"]
+    "run_worker_first": ["/*", "!/assets/*", "!/vendor/*", "!/app.js", "!/style.css", "!/glb.mjs", "!/favicon.ico", "!/robots.txt", "!/vision/estatico/*"]
   },
   // Banco de dados (lojas, contas, produtos). A Cloudflare cria sozinha na 1ª publicação.
   "d1_databases": [{ "binding": "DB", "database_name": "menureal" }],
@@ -19,6 +19,7 @@
   // Mantém as chaves cadastradas no painel a cada nova publicação
   "keep_vars": true,
   // Resumo semanal por e-mail: segunda, de 8h a 11h (Brasília), uma tentativa por hora
-  "triggers": { "crons": ["17 11-14 * * 1"] },
+  // Menu Real Vision: limpeza diária às 4h23 (sessões vencidas, fotos de empresas apagadas)
+  "triggers": { "crons": ["17 11-14 * * 1", "23 7 * * *"] },
   "observability": { "enabled": true }
 }

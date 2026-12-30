@@ -24,6 +24,10 @@ import modeloArquivo from './api/modelo-arquivo.mjs';
 import planejado from './api/planejado.mjs';
 import movelIa from './api/movel-ia.mjs';
 import contornoIa from './api/contorno-ia.mjs';
+import { apiVision, manutencaoVision } from './vision/rotas.mjs';
+import { apresentacao, paginaInicial, paginaVision } from './vision/paginas.mjs';
+
+const CRON_VISION = '23 7 * * *';   // igual ao wrangler.jsonc (triggers)
 
 const ROTAS = {
   '/api/cardapio': cardapio,
@@ -50,6 +54,7 @@ const ROTAS = {
 // da loja já no HTML, porque esses apps não executam JavaScript.
 // ---------------------------------------------------------------------------
 const PAGINAS_FIXAS = {
+  '3d': { titulo: 'MenuReal 3D: seus produtos, em uma nova dimensão', desc: 'Transforme fotografias em experiências 3D interativas. O cliente gira, aproxima e vê o produto no espaço real, sem aplicativo. 7 dias grátis.' },
   '': { titulo: 'MenuReal — seus produtos, em uma nova dimensão', desc: 'Transforme fotografias em experiências 3D interativas. O cliente gira, aproxima e vê o produto no espaço real, sem aplicativo. 7 dias grátis.' },
   criar: { titulo: 'Crie a vitrine 3D da sua loja — MenuReal', desc: 'Cadastro em 2 minutos, 7 dias grátis. Tire uma foto, transforme em 3D e publique na sua vitrine.' }
 };
@@ -100,16 +105,25 @@ async function paginaComPrevia(req, env, caminho) {
 }
 
 export default {
-  // Toda segunda de manhã: resumo da semana por e-mail (só se o e-mail estiver configurado)
+  // Todo dia: limpeza do Vision. Toda segunda de manhã: resumo da semana por e-mail (só se o e-mail estiver configurado)
   async scheduled(evento, env, ctx) {
     if (!env.DB) return;
+    if (evento.cron === CRON_VISION) { ctx.waitUntil(manutencaoVision(env).catch((e) => console.error('manutencao vision', e))); return; }
     ctx.waitUntil(garantirEsquema(env).then(() => enviarResumos(env)).catch((e) => console.error('agendado', e)));
   },
-  async fetch(req, env) {
-    const { pathname } = new URL(req.url);
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    const { pathname } = url;
+    if (pathname === '/api/vision' || pathname.startsWith('/api/vision/')) return apiVision(req, env, ctx);
     if (!pathname.startsWith('/api/')) {
-      // página inicial, /criar e /<loja>: HTML com a prévia do link; o resto são arquivos
-      const caminho = decodeURIComponent(pathname).replace(/^\/+|\/+$/g, '').toLowerCase();
+      let caminho = '';
+      try { caminho = decodeURIComponent(pathname).replace(/^\/+|\/+$/g, '').toLowerCase(); } catch { return new Response('Endereço inválido.', { status: 400 }); }
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        // Menu Real Vision: /vision/... e a página inicial (o dono pode voltar a inicial para o 3D no painel)
+        if (caminho === 'vision' || caminho.startsWith('vision/')) return paginaVision(req, env, url, caminho);
+        if (caminho === '' && (await paginaInicial(env)) === 'vision') return apresentacao(env, url);
+      }
+      // MenuReal 3D: /3d, /criar e /<loja> são HTML com a prévia do link; o resto são arquivos
       if ((req.method === 'GET' || req.method === 'HEAD') && (caminho in PAGINAS_FIXAS || slugValido(caminho))) {
         try { return await paginaComPrevia(req, env, caminho); } catch (e) { console.error('previa', e); }
       }
