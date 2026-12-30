@@ -2,7 +2,7 @@
    Menu Real Vision: análises (enviar, processar, consultar, corrigir, apagar)
    ========================================================================= */
 import { dentroDoLimite, lerConfig, mesBrasil, diaBrasil } from '../lib/banco.mjs';
-import { ErroVision, agora, lerJson, novoId, responder, texto } from './http.mjs';
+import { ErroVision, agora, lerJson, novoId, responder, responderDevagar, texto } from './http.mjs';
 import { exigir, pode } from './sessao.mjs';
 import { exigirVaga } from './planos.mjs';
 import { registrarErro } from './banco.mjs';
@@ -17,6 +17,7 @@ import { contarPendencias } from '../../public/vision/estatico/js/catalogo.mjs';
 
 const PARADA = 4 * 60e3;         // sem novidade por 4 minutos: a análise foi interrompida
 export const TETO_DIA = 300;     // análises por dia em toda a plataforma (protege a conta de IA); o dono muda no painel
+const JUNTAS = 4;                // análises ao mesmo tempo por empresa: também impede passar do limite com pedidos simultâneos
 
 export async function buscarAnalise(env, empresaId, id) {
   const a = await env.DB.prepare('SELECT * FROM vision_analises WHERE id = ? AND empresa_id = ?').bind(id, empresaId).first();
@@ -86,16 +87,20 @@ export async function processarAnalise(req, env, { sessao, params, ctx }) {
   if (a.status === 'concluida' || a.status === 'sem_resultado') return responder({ analise: await montar(env, sessao, a) });
   await exigirVaga(env, sessao.empresa);
   await exigirTeto(env);
-  // trava: só um pedido por vez processa a mesma análise
+  // trava: só um pedido por vez processa a mesma análise, e poucas ao mesmo tempo por empresa
   const r = await env.DB.prepare(`UPDATE vision_analises SET status = 'processando', etapa = 'lendo', tentativas = tentativas + 1, erro = '', erro_codigo = '', atualizada_em = ?1
-      WHERE id = ?2 AND empresa_id = ?3 AND (status IN ('recebida', 'falhou') OR (status = 'processando' AND atualizada_em < ?4))`)
-    .bind(agora(), a.id, sessao.empresa.id, new Date(Date.now() - PARADA).toISOString()).run();
-  if (!r.meta.changes) return responder({ analise: await montar(env, sessao, await buscarAnalise(env, sessao.empresa.id, a.id)) }, 202);
+      WHERE id = ?2 AND empresa_id = ?3 AND (status IN ('recebida', 'falhou') OR (status = 'processando' AND atualizada_em < ?4))
+        AND (SELECT count(*) FROM vision_analises WHERE empresa_id = ?3 AND status = 'processando' AND atualizada_em >= ?4) < ?5`)
+    .bind(agora(), a.id, sessao.empresa.id, new Date(Date.now() - PARADA).toISOString(), JUNTAS).run();
+  if (!r.meta.changes) {
+    const atual = await buscarAnalise(env, sessao.empresa.id, a.id);
+    if (atual.status === 'recebida' || atual.status === 'falhou') throw new ErroVision(429, 'muitas_juntas', 'Já há ' + JUNTAS + ' análises em andamento na empresa. Espere uma terminar. A foto está guardada.', { esperar: 30 });
+    return responder({ analise: await montar(env, sessao, atual) }, 202);
+  }
 
   const trabalho = executar(env, sessao, a);
   if (ctx && ctx.waitUntil) ctx.waitUntil(trabalho);          // se a conexão cair, ainda tem alguns segundos para terminar
-  await trabalho;
-  return responder({ analise: await montar(env, sessao, await buscarAnalise(env, sessao.empresa.id, a.id)) });
+  return responderDevagar(trabalho.then(async () => ({ analise: await montar(env, sessao, await buscarAnalise(env, sessao.empresa.id, a.id)) })));
 }
 
 async function exigirTeto(env) {

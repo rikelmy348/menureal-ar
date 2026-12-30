@@ -123,6 +123,19 @@ test('dois pedidos ao mesmo tempo processam uma vez só', async () => {
   assert.equal((await ana.get('analises/' + id)).dados.analise.status, 'concluida');
 });
 
+test('no máximo quatro análises ao mesmo tempo por empresa', async () => {
+  const ids = await Promise.all([1, 2, 3, 4, 5, 6].map(() => enviar(ana, { modulo: 'stock' })));
+  ia.estado.atraso = 1500;
+  const r = await Promise.all(ids.map((id) => ana.post('analises/' + id + '/processar')));
+  assert.deepEqual(r.map((x) => x.status).sort(), [200, 200, 200, 200, 429, 429]);
+  assert.equal(r.find((x) => x.status === 429).dados.codigo, 'muitas_juntas');
+  assert.equal(ia.estado.pedidos.length, 4);
+  // as que esperaram continuam guardadas e rodam depois
+  ia.estado.atraso = 0;
+  const sobra = ids[r.findIndex((x) => x.status === 429)];
+  assert.equal((await ana.post('analises/' + sobra + '/processar')).dados.analise.status, 'concluida');
+});
+
 test('correções: confirmar, editar, remover, acrescentar, responder, desfazer e histórico', async () => {
   const a = await analisar(ana, { modulo: 'stock' });
   const c = (d) => ana.post('analises/' + a.id + '/correcoes', d);

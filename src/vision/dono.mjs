@@ -4,7 +4,7 @@
    O dono vê números e situação das empresas; as fotos e os resultados delas não.
    ========================================================================= */
 import { ipDe } from '../lib/comum.mjs';
-import { dentroDoLimite, gravarConfig, lerConfig, mesBrasil } from '../lib/banco.mjs';
+import { dentroDoLimite, gravarConfig, lerConfig, mesBrasil, passouDoLimite } from '../lib/banco.mjs';
 import { emailConfigurado } from '../lib/resumo.mjs';
 import { ErroVision, agora, lerJson, responder, sha256, texto } from './http.mjs';
 import { ORDEM, aplicarPlano, gravarLimites, lerPlanos, situacao } from './planos.mjs';
@@ -13,6 +13,7 @@ import { COMO_RESOLVER, ErroIA } from './ia/erros.mjs';
 import { TETO_DIA } from './analises.mjs';
 import { registrarErro } from './banco.mjs';
 import { provedorDePagamento } from './pagamentos/index.mjs';
+import { lembrarInicial } from './paginas.mjs';
 
 /** US$ por milhão de tokens [entrada, saída]. Referência das páginas de preço em dez/2026: serve só para estimar. */
 const PRECOS = {
@@ -27,9 +28,11 @@ function custo(modelo, entrada, saida) {
 
 export async function exigirDono(req, env) {
   if (!env.MENUREAL_CODIGO) throw new ErroVision(503, 'sem_codigo', 'O código do dono ainda não está cadastrado na Cloudflare (MENUREAL_CODIGO).');
-  const dado = req.headers.get('x-menureal-codigo') || '';
+  const dado = req.headers.get('x-menureal-codigo') || '', chave = 'vision:dono:' + ipDe(req);
+  // o bloqueio vem antes da conferência: depois de 10 erros, nem o código certo passa até a espera acabar
+  if (await passouDoLimite(env, chave, 10)) throw new ErroVision(429, 'muitas_tentativas', 'Muitas tentativas. Espere 15 minutos.', { esperar: 900 });
   if (dado && (await sha256('dono:' + dado)) === (await sha256('dono:' + env.MENUREAL_CODIGO))) return;
-  if (!(await dentroDoLimite(env, 'vision:dono:' + ipDe(req), 10, 9e5))) throw new ErroVision(429, 'muitas_tentativas', 'Muitas tentativas. Espere 15 minutos.', { esperar: 900 });
+  await dentroDoLimite(env, chave, 10, 9e5);
   throw new ErroVision(401, 'codigo_incorreto', 'Código incorreto.');
 }
 
@@ -55,7 +58,7 @@ export async function resumoDoDono(req, env) {
     tetoDia: Number(await lerConfig(env, 'vision_teto_dia')) || TETO_DIA,
     planos: ORDEM.map((id) => planos[id]),
     empresas: empresas.map((e) => ({ id: e.id, nome: e.nome, segmento: e.segmento, email: e.email || '', plano: e.plano, ate: e.plano_ate, situacao: situacao(e), extra: e.extra, usuarios: e.usuarios, noMes: e.no_mes, noTotal: e.no_total, criadaEm: e.criada_em })),
-    pedidos, erros,
+    pedidos, erros: erros.map((e) => ({ ...e, resolver: COMO_RESOLVER[e.codigo] || '' })),
     gasto: gasto.map((g) => ({ mes: g.mes, modelo: g.modelo || 'sem resposta', analises: g.analises, chamadas: g.chamadas, entrada: g.entrada, saida: g.saida, custo: custo(g.modelo || '', g.entrada, g.saida) }))
   });
 }
@@ -100,6 +103,7 @@ export async function acaoDoDono(req, env) {
   if (d.acao === 'pagina_inicial') {
     if (!['vision', '3d'].includes(d.pagina)) throw new ErroVision(400, 'pagina_invalida', 'Escolha a página inicial.');
     await gravarConfig(env, 'pagina_inicial', d.pagina);
+    lembrarInicial(d.pagina);
     return responder({ ok: true });
   }
   if (d.acao === 'limpar_erros') {

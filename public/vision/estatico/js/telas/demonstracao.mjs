@@ -46,7 +46,7 @@ export function Demonstracao({ app, busca }) {
   const a = { id: 'demo-' + modulo, modulo, titulo: r.titulo, resultado: r, foto: { largura: ex.largura, altura: ex.altura }, podeEditar: true };
   return html`<div class="demo">
     <header class="demo__topo"><div class="demo__marca"><${Marca}/><${Botao} tam="p" tipo="forte" href=${app.eu ? '/vision/app' : '/vision/criar-conta'}>${app.eu ? 'Minha conta' : 'Criar conta'}<//></div>
-      <p class="demo__faixa"><${Icone} nome="info" classe="icone--p"/><span><strong>Demonstração.</strong> Resultados preparados antes, com imagens ilustrativas. Nenhuma foto é enviada nem analisada aqui.</span></p>
+      <p class="demo__faixa"><${Icone} nome="info" classe="icone--p"/><span><strong>Demonstração.</strong> Resultados preparados antes, com <a href="/vision/estatico/img/CREDITOS.txt" target="_blank">imagens ilustrativas</a>. Nenhuma foto é enviada nem analisada aqui.</span></p>
       <nav class="subabas" aria-label="Exemplos">${ORDEM_MODULOS.map((m) => html`<a key=${m} href=${'/vision/demonstracao?tipo=' + m} aria-current=${m === modulo ? 'page' : undefined} onClick=${(e) => { e.preventDefault(); e.stopPropagation(); setModulo(m); history.replaceState(null, '', '/vision/demonstracao?tipo=' + m); }}>${MODULOS[m].nome}</a>`)}</nav></header>
     <main class="demo__miolo" id="conteudo" tabindex="-1">
       <${Resultado} key=${modulo} a=${a} foto=${ex.foto} corrigir=${corrigir} demonstracao acoes=${html`<${Botao} tipo="forte" icone="relatorio" onClick=${gerar}>Gerar relatório<//>`}

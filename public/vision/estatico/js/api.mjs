@@ -21,10 +21,13 @@ export async function api(caminho, { metodo = 'GET', dados, corpo, cabecalhos = 
     if (e && e.name === 'AbortError') throw e;
     throw new ErroApi(0, { erro: 'Sem conexão com o servidor. Confira a internet e tente de novo.', codigo: 'sem_conexao' });
   }
-  let d = {};
-  try { d = await r.json(); } catch { d = { erro: r.ok ? '' : 'O servidor não respondeu direito (' + r.status + '). Tente de novo.' }; }
-  if (r.ok) return d;
-  const e = new ErroApi(r.status, d);
+  let d;
+  try { d = await r.json(); } catch {
+    if (r.ok) throw new ErroApi(0, { erro: 'A conexão caiu no meio da resposta. Confira a internet e tente de novo.', codigo: 'sem_conexao' });
+    d = { erro: 'O servidor não respondeu direito (' + r.status + '). Tente de novo.' };
+  }
+  if (r.ok && !d.erro) return d;
+  const e = new ErroApi(r.ok ? d.status || 500 : r.status, d);      // resposta longa: a falha vem no corpo
   if (r.status === 401 && e.codigo === 'sem_login') aoPerderSessao();
   throw e;
 }

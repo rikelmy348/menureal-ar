@@ -24,6 +24,13 @@ test('painel do dono exige o código', async () => {
   assert.equal((await dono.get('dono', { cabecalhos: H })).status, 200);
 });
 
+test('depois de 10 códigos errados, nem o certo passa até a espera acabar', async () => {
+  const outro = { 'cf-connecting-ip': '203.0.113.7' };
+  for (let i = 0; i < 10; i++) assert.equal((await dono.get('dono', { cabecalhos: { ...outro, 'x-menureal-codigo': 'chute' + i } })).status, 401);
+  assert.equal((await dono.get('dono', { cabecalhos: { ...outro, ...H } })).status, 429);
+  assert.equal((await dono.get('dono', { cabecalhos: H })).status, 200, 'quem está em outra rede não é afetado');
+});
+
 test('avaliação para no limite; apagar análise não devolve; análise extra libera', async () => {
   await D({ acao: 'limites', planos: { avaliacao: { analises: 2, usuarios: 2, regras: 1 } } });
   const um = await analisar(); assert.equal(um.status, 200);
@@ -87,11 +94,4 @@ test('custo estimado aparece por mês e modelo', async () => {
 
 test('webhook de pagamento não existe enquanto não houver provedor', async () => {
   assert.equal((await ana.post('pagamentos/kiwify', { plano: 'empresa' })).status, 404);
-});
-
-test('depois de muitas tentativas o painel do dono trava para aquela conexão', async () => {
-  let s = 0;
-  for (let i = 0; i < 12; i++) s = (await dono.get('dono', { cabecalhos: { 'x-menureal-codigo': 'chute' + i } })).status;
-  assert.equal(s, 429);
-  assert.equal((await dono.get('dono', { cabecalhos: H })).status, 200, 'o código certo continua entrando');
 });

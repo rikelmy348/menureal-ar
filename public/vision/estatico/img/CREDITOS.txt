@@ -1,0 +1,19 @@
+Imagens de exemplo do Menu Real Vision (exemplo-*.jpg, mini-*.jpg, previa.jpg e tela-*.webp)
+
+São cenas em 3D feitas para este site e usadas na página inicial e na demonstração.
+Não são fotos de empresas reais, e os rótulos, preços e nomes que aparecem são fictícios.
+Prateleira e bomba d'água: modeladas para este site.
+
+Modelos de terceiros usados em duas das cenas (Khronos glTF Sample Assets,
+https://github.com/KhronosGroup/glTF-Sample-Assets), com luz, câmera e retoques próprios:
+
+exemplo-product.jpg   MaterialsVariantsShoe   © 2021 Shopify, CC BY 4.0 (marca escura acrescentada no solado)
+exemplo-space.jpg     GlamVelvetSofa          © Wayfair, LLC, Eric Chadwick, CC BY 4.0
+                      SheenChair              © Wayfair, LLC, Eric Chadwick, CC0 1.0
+exemplo-space.jpg e   GlassVaseFlowers        Eric Chadwick, Rico Cilliers, CC0 1.0
+exemplo-product.jpg
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+CC0 1.0:   https://creativecommons.org/publicdomain/zero/1.0/
+
+Ícones da interface: Lucide (licença ISC), https://lucide.dev

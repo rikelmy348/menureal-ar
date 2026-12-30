@@ -4,7 +4,7 @@
 
 .topo { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--fundo) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid transparent; transition: border-color .2s; }
 .topo.rolou { border-color: var(--linha-fraca); }
-.topo__in { display: flex; align-items: center; gap: 28px; min-height: 64px; }
+.topo__in { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; min-height: 64px; }
 .topo__nav { display: none; gap: 4px; margin-right: auto; }
 .topo__nav a { padding: 10px 12px; border-radius: var(--raio); color: var(--texto-2); text-decoration: none; font-size: .9375rem; }
 .topo__nav a:hover { color: var(--texto); }
@@ -109,7 +109,6 @@
 .passos__texto p { grid-column: 2; }
 .passos__n { font-size: 1.1875rem; font-weight: 600; font-stretch: 105%; color: var(--texto-3); font-variant-numeric: tabular-nums; }
 .passos img { width: 100%; border-radius: var(--raio-g); border: 1px solid var(--linha); aspect-ratio: 780 / 1200; object-fit: cover; object-position: top; }
-@media (max-width: 799px) { .passos img { aspect-ratio: 780 / 960; } }
 @media (min-width: 800px) { .passos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; } .passos li { grid-template-rows: subgrid; grid-row: span 2; } }
 
 /* regras e privacidade */

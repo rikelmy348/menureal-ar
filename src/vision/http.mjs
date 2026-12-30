@@ -30,6 +30,26 @@ export function responderErro(e) {
   return responder(corpo, e.status || 500, cab);
 }
 
+/**
+ * Resposta que pode levar um ou dois minutos. Manda um espaço a cada poucos segundos, porque celular
+ * e rede desistem de uma conexão parada; no fim vem o JSON (espaço antes de JSON não atrapalha).
+ * Quando dá errado, o cabeçalho 200 já saiu: a falha vai no corpo, com o status dela.
+ */
+export function responderDevagar(trabalho, ritmo = 8000) {
+  const { readable, writable } = new TransformStream();
+  const saida = writable.getWriter(), cod = new TextEncoder();
+  const mandar = (t) => saida.write(cod.encode(t));
+  const pulso = setInterval(() => { mandar(' ').catch(() => clearInterval(pulso)); }, ritmo);
+  mandar(' ').catch(() => { /* idem */ });
+  trabalho.then((d) => JSON.stringify(d), (e) => {
+    const conhecido = Boolean(e && e.codigo && e.status);
+    if (!conhecido) console.error('vision: resposta longa', e);
+    return JSON.stringify({ erro: conhecido ? e.message : 'Algo deu errado do nosso lado. Tente de novo em instantes.', codigo: conhecido ? e.codigo : 'erro_interno', status: conhecido ? e.status : 500 });
+  }).then(async (t) => { clearInterval(pulso); await mandar(t); await saida.close(); })
+    .catch(() => clearInterval(pulso));                       // quem pediu foi embora: o resultado já está no banco
+  return new Response(readable, { headers: { ...CABECALHOS_API, 'cache-control': 'no-store, no-transform' } });
+}
+
 /** Lê o corpo JSON com limite de tamanho. */
 export async function lerJson(req, limite = 64_000) {
   if (Number(req.headers.get('content-length') || 0) > limite) throw new ErroVision(413, 'grande_demais', 'Dados grandes demais.');

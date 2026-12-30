@@ -503,6 +503,11 @@ export async function dentroDoLimite(env, chave, max, janelaMs) {
   await env.DB.prepare('UPDATE limites SET n = n + 1 WHERE chave = ?').bind(chave).run();
   return true;
 }
+/** Só consulta, sem contar: true quando a chave já passou do limite e a janela ainda não acabou. */
+export async function passouDoLimite(env, chave, max) {
+  const r = await env.DB.prepare('SELECT n, ate FROM limites WHERE chave = ?').bind(chave).first();
+  return Boolean(r && r.ate >= Date.now() && r.n >= max);
+}
 // Categorias iniciais conforme o ramo escolhido no cadastro
 export const RAMOS = {
   moveis: { slogan: 'Veja na sua casa antes de comprar', categorias: ['Sofás', 'Poltronas', 'Mesas', 'Cadeiras', 'Camas', 'Estantes'] },

@@ -14,9 +14,10 @@ export async function paginaInicial(env) {
   if (inicial.ate > Date.now()) return inicial.valor;
   let v = 'vision';
   try { if (env.DB) { await garantirEsquema(env); if ((await lerConfig(env, 'pagina_inicial')) === '3d') v = '3d'; } } catch (e) { console.error('pagina inicial', e); return inicial.valor || v; }
-  inicial = { valor: v, ate: Date.now() + 30e3 };
-  return v;
+  return lembrarInicial(v);
 }
+/** Guarda a escolha por 30 segundos na memória, para não consultar o banco a cada visita. */
+export function lembrarInicial(v) { inicial = { valor: v, ate: Date.now() + 30e3 }; return v; }
 
 const arquivo = (env, url, caminho) => env.ASSETS.fetch(new Request(new URL(caminho, url)));
 
@@ -35,12 +36,12 @@ async function html(env, url, caminho, { privada = false, status = 200 } = {}) {
 }
 
 /** Página pública do Vision, com o endereço certo nas prévias de link. */
-export function apresentacao(env, url) {
-  const origem = url.origin;
-  return html(env, url, '/vision/').then((r) => (r.ok ? new HTMLRewriter()
-    .on('meta[data-url]', { element(el) { el.setAttribute('content', origem + el.getAttribute('data-url')); el.removeAttribute('data-url'); } })
-    .on('link[data-url]', { element(el) { el.setAttribute('href', origem + el.getAttribute('data-url')); el.removeAttribute('data-url'); } })
-    .transform(r) : r));
+export async function apresentacao(env, url) {
+  const r = await html(env, url, '/vision/');
+  if (!r.ok) return r;
+  const daqui = (await paginaInicial(env)) === 'vision' ? '/' : '/vision';         // endereço principal desta página
+  const completo = (el, atributo) => { const u = el.getAttribute('data-url'); el.setAttribute(atributo, url.origin + (u === '/' ? daqui : u)); el.removeAttribute('data-url'); };
+  return new HTMLRewriter().on('meta[data-url]', { element(el) { completo(el, 'content'); } }).on('link[data-url]', { element(el) { completo(el, 'href'); } }).transform(r);
 }
 
 /** /vision e tudo que vem depois. Devolve null se não for uma página do Vision. */

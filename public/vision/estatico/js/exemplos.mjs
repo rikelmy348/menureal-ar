@@ -38,12 +38,12 @@ export const EXEMPLOS = {
         el('Café torrado e moído, 500 g', 'Seis em pé e um deitado, no nível do meio', 7, cx(0, 485, 668, 652)),
         el('Geleia de morango, 250 g', 'Fileira da frente, no nível do meio', 6, cx(1002, 517, 1560, 703)),
         el('Biscoito de chocolate', 'Nível de baixo', 3, cx(122, 735, 460, 962)),
-        el('Biscoito de aveia', 'Nível de baixo', 3, cx(446, 757, 860, 1005)),
+        el('Biscoito de aveia', 'Nível de baixo; mais uma caixa aparece na prateleira da esquerda', 3, cx(446, 757, 860, 1005)),
         el('Molho de tomate, 340 g', 'Latas em duas camadas; as de trás não dão para contar', 12, cx(852, 768, 1415, 1075), 'media')
       ],
       caracteristicas: [
         ca('Níveis visíveis', '3'),
-        ca('Preços legíveis', 'De R$ 3,99 (molho) a R$ 18,90 (café), em 7 etiquetas', 'texto_na_foto'),
+        ca('Preços legíveis', 'De R$ 3,99 (molho) a R$ 18,90 (café), em 8 etiquetas', 'texto_na_foto'),
         ca('Exposição', 'Produtos agrupados por tipo, com a frente virada para o cliente'),
         ca('Material da prateleira', 'Parece metal pintado de branco', 'estimativa', 'media')
       ],
@@ -122,20 +122,20 @@ export const EXEMPLOS = {
       modulo: 'space', titulo: 'Sala de espera',
       resumo: 'Ambiente claro, com sofá, poltrona e mesa de centro bem posicionados. Do lado direito, três caixas e um fio solto ocupam a passagem, e a parede tem uma mancha perto do rodapé.',
       elementos: [
-        el('Sofá azul', 'Curvo, encostado na parede do fundo', 1, cx(527, 545, 985, 770)),
-        el('Poltrona laranja', 'Perto da janela', 1, cx(125, 508, 475, 835)),
-        el('Mesa de centro', 'Com vaso de flores e revistas', 1, cx(385, 610, 718, 890)),
-        el('Caixas de papelão', 'Duas empilhadas e uma no chão', 3, cx(975, 655, 1380, 1196)),
-        el('Quadros', 'Na parede do fundo', 2, cx(678, 198, 978, 410)),
-        el('Luminária de pé', 'Apagada', 1, cx(1038, 288, 1152, 745)),
-        el('Janela', 'À esquerda, com luz natural', 1, cx(0, 95, 270, 532))
+        el('Sofá azul', 'Curvo, encostado na parede do fundo', 1, cx(520, 542, 985, 790)),
+        el('Poltrona laranja', 'Perto da janela', 1, cx(124, 506, 474, 832)),
+        el('Mesa de centro', 'Com dois vasos de flores e papéis em cima', 1, cx(382, 588, 736, 892)),
+        el('Caixas de papelão', 'Duas empilhadas e uma no chão, todas fechadas', 3, cx(970, 653, 1384, 1196)),
+        el('Quadros', 'Na parede do fundo', 2, cx(676, 198, 978, 408)),
+        el('Luminária de pé', 'Apagada, com a base atrás das caixas', 1, cx(1038, 286, 1152, 664)),
+        el('Janela', 'À esquerda, com luz natural', 1, cx(0, 88, 274, 530))
       ],
       caracteristicas: [ca('Piso', 'Tábuas com aparência de madeira', 'estimativa', 'media'), ca('Luz', 'Natural, vinda da esquerda'), ca('Paredes', 'Claras, em tom de creme')],
       observacoes: [
-        { tipo: 'circulacao', titulo: 'Caixas no meio da passagem', visto: 'Três caixas de papelão ocupam o lado direito da sala, entre o sofá e a entrada.', significado: '', prioridade: 'alta', confianca: 'alta', confirmar: false, caixa: cx(975, 655, 1380, 1196) },
-        { tipo: 'risco_aparente', titulo: 'Fio solto no chão', visto: 'Um fio preto atravessa o piso, do canto direito até a frente da sala.', significado: 'Alguém pode tropeçar.', prioridade: 'alta', confianca: 'alta', confirmar: true, caixa: cx(530, 862, 1540, 1196) },
-        { tipo: 'conservacao', titulo: 'Mancha na parede, perto do rodapé', visto: 'Há uma mancha amarelada de borda irregular no canto direito da parede do fundo.', significado: 'Umidade ou infiltração. Só uma avaliação no local confirma.', prioridade: 'media', confianca: 'alta', confirmar: true, caixa: cx(1236, 512, 1598, 802) },
-        { tipo: 'organizacao', titulo: 'Quadro torto', visto: 'O quadro da direita está inclinado em relação ao outro.', significado: '', prioridade: 'baixa', confianca: 'alta', confirmar: false, caixa: cx(822, 196, 980, 412) }
+        { tipo: 'circulacao', titulo: 'Caixas no meio da passagem', visto: 'Três caixas de papelão ocupam o piso do lado direito, na frente da luminária.', significado: '', prioridade: 'alta', confianca: 'alta', confirmar: false, caixa: cx(970, 653, 1384, 1196) },
+        { tipo: 'risco_aparente', titulo: 'Fio solto no chão', visto: 'Um fio preto atravessa o piso, do canto direito até a frente da sala.', significado: 'Alguém pode tropeçar.', prioridade: 'alta', confianca: 'alta', confirmar: true, caixa: cx(528, 838, 1598, 1198) },
+        { tipo: 'conservacao', titulo: 'Mancha na parede, perto do rodapé', visto: 'Há uma mancha amarelada de borda irregular no canto direito da parede do fundo.', significado: 'Umidade ou infiltração. Só uma avaliação no local confirma.', prioridade: 'media', confianca: 'alta', confirmar: true, caixa: cx(1212, 508, 1598, 796) },
+        { tipo: 'organizacao', titulo: 'Quadro torto', visto: 'O quadro da direita está inclinado em relação ao outro.', significado: '', prioridade: 'baixa', confianca: 'alta', confirmar: false, caixa: cx(822, 198, 978, 408) }
       ],
       perguntas: [{ pergunta: 'As caixas ficam aqui ou são de uma entrega de hoje?', motivo: 'Se ficam, vale separar um lugar para elas.' }],
       limites: ['Se há infiltração na parede.', 'Se o fio está ligado na tomada.', 'As medidas da sala.'],
@@ -147,25 +147,25 @@ export const EXEMPLOS = {
       chave: 'ambiente', campos: [
         { chave: 'tipo_de_ambiente', valor: 'Sala de espera ou recepção' },
         { chave: 'organizacao', valor: 'parcial' },
-        { chave: 'sugestoes', itens: [{ sugestao: 'Acender a luminária no canto', beneficio: 'O lado direito está mais escuro que o da janela', esforco: 'Baixo' }, { sugestao: 'Alinhar os dois quadros', beneficio: 'Deixa a parede principal mais cuidada', esforco: 'Baixo' }, { sugestao: 'Colocar uma mesa lateral ao lado da poltrona', beneficio: 'Quem senta ali não alcança a mesa de centro', esforco: 'Médio' }] }
+        { chave: 'sugestoes', itens: [{ sugestao: 'Acender a luminária no canto', beneficio: 'O lado direito está mais escuro que o da janela', esforco: 'Baixo' }, { sugestao: 'Alinhar os dois quadros', beneficio: 'Deixa a parede principal mais cuidada', esforco: 'Baixo' }, { sugestao: 'Pôr um aparador onde estão as caixas', beneficio: 'O canto ganha uso e a passagem fica livre', esforco: 'Médio' }] }
       ]
     })
   },
 
   product: {
     foto: '/vision/estatico/img/exemplo-product.jpg', largura: L, altura: A,
-    alt: 'Tênis azul de cadarço preto e solado branco sobre uma mesa de madeira.',
+    alt: 'Tênis azul de cadarço preto e solado branco sobre uma mesa de madeira. Há uma marca escura na ponta do solado.',
     resumoCurto: 'Tênis esportivo azul com solado branco. Há uma marca escura na ponta do solado.',
     destaque: ['o1', 'o2', 'o3'],
     resultado: montar({
       modulo: 'product', titulo: 'Tênis esportivo azul',
       resumo: 'Tênis de cano baixo, azul, com cadarço preto e solado branco. O solado traz a palavra "FOAM" em relevo e tem uma marca escura perto da ponta, que vale conferir antes de anunciar.',
       elementos: [
-        el('Cabedal azul', 'Tecido com textura de trama', 1, cx(430, 380, 1220, 830)),
-        el('Solado branco', 'Inteiriço, com textura granulada', 1, cx(404, 640, 1232, 884)),
-        el('Cadarço preto', 'Passado em quatro ilhoses deste lado', 1, cx(650, 460, 945, 665)),
-        el('Alças de tecido', 'Uma no calcanhar e uma na lingueta', 2, cx(455, 335, 745, 475)),
-        el('Aplicações azul-escuras', 'Duas, costuradas na lateral', 2, cx(618, 590, 840, 772))
+        el('Cabedal azul', 'Tecido com textura de trama', 1, cx(358, 326, 1334, 872)),
+        el('Solado branco', 'Inteiriço, com textura granulada', 1, cx(334, 620, 1346, 944)),
+        el('Cadarço preto', 'Passado em quatro ilhoses deste lado', 1, cx(630, 424, 966, 668)),
+        el('Alças de tecido', 'Uma no calcanhar e uma na lingueta', 2, cx(394, 264, 736, 428)),
+        el('Aplicações azul-escuras', 'Duas, costuradas na lateral', 2, cx(594, 578, 854, 802))
       ],
       caracteristicas: [
         ca('Cor', 'Azul, com detalhes em azul-escuro e preto'),
@@ -175,9 +175,9 @@ export const EXEMPLOS = {
         ca('Material das aplicações', 'Parece sintético brilhante', 'estimativa', 'media')
       ],
       observacoes: [
-        { tipo: 'defeito_aparente', titulo: 'Marca escura na ponta do solado', visto: 'Há um risco acinzentado no lado branco do solado, perto do bico.', significado: 'Sujeira ou sinal de uso.', prioridade: 'alta', confianca: 'media', confirmar: true, caixa: cx(1020, 800, 1190, 872) },
-        { tipo: 'detalhe', titulo: 'Palavra em relevo no solado', visto: 'Perto do calcanhar aparece "FOAM" em relevo, na cor do próprio solado.', significado: '', prioridade: 'media', confianca: 'alta', confirmar: false, caixa: cx(452, 706, 624, 782) },
-        { tipo: 'apresentacao', titulo: 'Fundo com outros objetos', visto: 'Há uma caixa e um vaso desfocados atrás do tênis.', significado: 'Um fundo liso destaca mais o produto no anúncio.', prioridade: 'baixa', confianca: 'alta', confirmar: false, caixa: cx(176, 200, 712, 460) }
+        { tipo: 'defeito_aparente', titulo: 'Marca escura na ponta do solado', visto: 'Há uma marca escura e irregular no lado branco do solado, perto do bico.', significado: 'Sujeira ou sinal de uso.', prioridade: 'alta', confianca: 'media', confirmar: true, caixa: cx(1114, 836, 1294, 914) },
+        { tipo: 'detalhe', titulo: 'Palavra em relevo no solado', visto: 'Perto do calcanhar aparece "FOAM" em relevo, na cor do próprio solado.', significado: '', prioridade: 'media', confianca: 'alta', confirmar: false, caixa: cx(392, 722, 588, 802) },
+        { tipo: 'apresentacao', titulo: 'Fundo com outros objetos', visto: 'Atrás do tênis aparecem uma caixa de papelão e um vaso, desfocados.', significado: 'Um fundo liso destaca mais o produto no anúncio.', prioridade: 'baixa', confianca: 'alta', confirmar: false, caixa: cx(118, 158, 712, 448) }
       ],
       perguntas: [{ pergunta: 'O tênis é novo?', motivo: 'Muda a leitura da marca no solado e o texto do anúncio.' }, { pergunta: 'Quais tamanhos estão disponíveis?', motivo: 'A numeração não aparece na foto.' }],
       limites: ['Numeração e marca do fabricante.', 'O outro pé, a parte de baixo e o interior.', 'Composição exata dos materiais.'],

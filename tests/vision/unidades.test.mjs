@@ -6,10 +6,23 @@ import { modeloDe, provedoresAtivos, tamanhoVisto } from '../../src/vision/ia/in
 import anthropic from '../../src/vision/ia/anthropic.mjs';
 import openai from '../../src/vision/ia/openai.mjs';
 import { situacao } from '../../src/vision/planos.mjs';
+import { ErroVision, responderDevagar } from '../../src/vision/http.mjs';
 import { MODULOS, contarPendencias } from '../../public/vision/estatico/js/catalogo.mjs';
 import { analiseDeExemplo } from './ia-falsa.mjs';
 import { jpeg } from './fotos.mjs';
 
+test('resposta demorada mantém a conexão viva e termina em JSON, com ou sem falha', async () => {
+  const depois = (ms, f) => new Promise((ok, nao) => setTimeout(() => { try { ok(f()); } catch (e) { nao(e); } }, ms));
+  const certo = await responderDevagar(depois(60, () => ({ analise: { id: 'an_1' } })), 10).text();
+  assert.ok(/^ {3,}\{/.test(certo), 'manda espaços enquanto trabalha');
+  assert.deepEqual(JSON.parse(certo), { analise: { id: 'an_1' } });
+  const falha = JSON.parse(await responderDevagar(depois(5, () => { throw new ErroVision(404, 'nao_encontrada', 'Análise não encontrada.'); }), 10).text());
+  assert.deepEqual(falha, { erro: 'Análise não encontrada.', codigo: 'nao_encontrada', status: 404 });
+  const calar = console.error; console.error = () => { /* esperado */ };
+  const interno = JSON.parse(await responderDevagar(depois(5, () => { throw new Error('SELECT * FROM segredo'); }), 10).text());
+  console.error = calar;
+  assert.equal(interno.status, 500); assert.ok(!JSON.stringify(interno).includes('segredo'), 'não vaza detalhe interno');
+});
 test('lê tipo e tamanho de JPEG, PNG e WebP pelos bytes', () => {
   assert.deepEqual(lerCabecalho(jpeg(1600, 1200)), { tipo: 'image/jpeg', largura: 1600, altura: 1200 });
   const png = new Uint8Array(40); png.set([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]); new DataView(png.buffer).setUint32(16, 640); new DataView(png.buffer).setUint32(20, 480);

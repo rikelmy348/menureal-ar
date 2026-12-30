@@ -119,7 +119,7 @@ Um módulo novo é uma entrada em cada um: esquema, telas, correções e PDF sã
 - Login em cookie `HttpOnly`, `Secure`, `SameSite=Lax`, prefixo `__Host-`. Sessão no banco, encerrável por aparelho.
 - Alterações só com `Origin` do próprio site (proteção contra CSRF). Política de conteúdo (CSP) sem script embutido.
 - Fotos sem endereço público, sem EXIF, servidas só depois de conferir o acesso. A rota pública das lojas não alcança a pasta `vision/`.
-- Limites de tentativas em login, cadastro, recuperação, envio e painel do dono. Teto diário de análises da plataforma.
+- Limites de tentativas em login, cadastro, recuperação, envio e painel do dono. Até 4 análises ao mesmo tempo por empresa e teto diário de análises da plataforma.
 - Relatório compartilhado: segredo de 256 bits, prazo, encerramento na hora, fora dos buscadores e sem a anotação interna.
 - Exportar tudo, apagar análise, empresa ou conta pela própria tela. A limpeza diária termina de apagar fotos.
 - Senhas com PBKDF2. No plano gratuito da Cloudflare são 20 mil repetições (limite de processamento). No pago, use `SENHA_ITERACOES=100000`: os hashes antigos sobem sozinhos no próximo login.
@@ -179,10 +179,13 @@ Depois de publicar: abra `/vision/dono`, toque em **Testar a IA agora** e confir
 
 ## 10. Limites conhecidos
 
-- **A tela precisa ficar aberta durante a análise.** O pedido à IA vive enquanto a conexão existe, com uns 30
-  segundos de folga. Se cair, a análise aparece como não concluída e dá para repetir sem perder a foto nem o
-  limite. Para processar em segundo plano, o próximo passo é usar Cloudflare Workflows ou Queues.
-- **KV gratuito:** 1 GB e mil gravações por dia (cada foto usa duas). Dá para umas 500 fotos por dia; acima
-  disso, ligue o R2.
+- **A tela precisa ficar aberta durante a análise.** O pedido à IA vive enquanto a conexão existe (o servidor
+  manda um sinal a cada 8 segundos para o celular não desistir), com uns 30 segundos de folga depois que ela
+  cai. Se cair, a análise aparece como não concluída e dá para repetir sem perder a foto nem o limite. Para
+  processar em segundo plano, o próximo passo é usar Cloudflare Workflows ou Queues.
+- **KV gratuito:** 1 GB no total (umas 2.500 fotos, divididas com os arquivos 3D das lojas) e mil gravações por
+  dia (cada foto usa duas). Perto disso, ligue o R2 (seção 9).
+- **Código do dono:** é o mesmo do MenuReal 3D. O painel do Vision trava depois de 10 códigos errados, mas as rotas
+  antigas do 3D não têm essa trava. Use um código longo (20 letras e números ou mais).
 - **Caixas aproximadas:** a posição das marcas vem do modelo e pode variar alguns pixels.
 - **Custo:** depende do modelo. O painel do dono estima com os preços públicos de dezembro de 2026.

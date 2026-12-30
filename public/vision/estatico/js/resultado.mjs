@@ -114,7 +114,7 @@ export function Resultado({ a, foto, corrigir, acoes, rodape, conferirAgora = fa
     </div>
 
     <${Conferencia} aberta=${conferindo} aoFechar=${() => setConferindo(false)} a=${a} foto=${foto} fazer=${fazer} editar=${(item) => setEditando({ item })}/>
-    <${Editor} alvo=${editando} r=${r} aoFechar=${() => setEditando(null)} fazer=${fazer} demonstracao=${demonstracao}/>
+    <${Editor} alvo=${editando} r=${r} aoFechar=${() => setEditando(null)} fazer=${corrigir} demonstracao=${demonstracao}/>
     <${Ampliada} aberta=${ampliada} aoFechar=${() => setAmpliada(false)} src=${foto} a=${a} marcas=${marcas}/>
   </article>`;
 }
@@ -194,35 +194,47 @@ const CAMPOS = {
   m: [['titulo', 'Título', 90], ['detalhe', 'O que mudou', 400, 3]],
   a: [['acao', 'O que fazer', 160], ['motivo', 'Por quê', 240, 2]]
 };
+const EXEMPLO_DE_REGRA = {
+  stock: 'Ex.: o espaço ao lado do café fica livre de propósito', product: 'Ex.: chamamos este acabamento de fosco, não de natural',
+  inspect: 'Ex.: mancha de graxa na base deste equipamento é normal', space: 'Ex.: nossas portas são sempre entregues sem maçaneta'
+};
 const TITULO_NOVO = { e: 'Acrescentar elemento', c: 'Acrescentar característica', o: 'Acrescentar observação', a: 'Acrescentar passo' };
 
 function Editor({ alvo, r, aoFechar, fazer, demonstracao }) {
   const [v, setV] = useState({}), [erro, setErro] = useState(null), [ocupado, setOcupado] = useState(false), [regra, setRegra] = useState(false), [textoRegra, setTextoRegra] = useState('');
-  const app = useApp(), m = MODULOS[r.modulo], primeiro = useRef(null);
+  const app = useApp(), m = MODULOS[r.modulo], corrigiu = useRef(false);     // corrigiu: a correção já foi gravada e falta só a regra
   const letra = alvo ? alvo.novo || (alvo.item && alvo.item.id[0]) : '';
   const def = alvo && alvo.campo ? m.bloco.campos.find((c) => c.chave === alvo.campo.chave) : null;
   useEffect(() => {
     if (!alvo) return;
-    setErro(null); setRegra(false);
+    setErro(null); setRegra(false); corrigiu.current = false;
     if (alvo.texto) setV({ valor: r[alvo.texto] });
     else if (def) setV(def.forma === 'lista' ? { valor: (alvo.campo.itens || []).join('\n') } : def.forma === 'pontos' ? { itens: alvo.campo.itens.length ? alvo.campo.itens.map((x) => ({ ...x })) : [{}] } : { valor: alvo.campo.valor || '' });
     else setV({ ...(alvo.item || {}), tipo: alvo.item ? alvo.item.tipo : Object.keys(m.tipos)[0] });
   }, [alvo]);
   if (!alvo) return html`<${Dialogo} aberto=${false}/>`;
   const mudar = (c) => (e) => { setV({ ...v, [c]: e.target.value }); setErro(null); };
-  const sugerir = () => { const base = letra === 'c' ? `${v.rotulo || ''}: ${v.valor || ''}` : v.titulo || v.nome || ''; return base ? `${r.titulo}: ${base[0].toLowerCase()}${base.slice(1)}.` : ''; };
+  /** Começo de uma regra a partir do que a pessoa trocou. Sem troca, o campo fica vazio, com um exemplo. */
+  const sugerir = () => {
+    const novo = (letra === 'c' ? v.valor : v.titulo || v.nome || '').trim(), antes = alvo.item ? (letra === 'c' ? alvo.item.valor : alvo.item.titulo || alvo.item.nome) : '';
+    return novo && antes && novo !== antes ? `${letra === 'c' ? v.rotulo + ': quando' : 'Quando'} parecer “${antes}”, o certo é “${novo}”.` : '';
+  };
+  const irParaRegra = () => setTimeout(() => { const c = document.querySelector('[name="regra"]'); if (c) { c.focus(); c.scrollIntoView({ block: 'center' }); } });
   const salvar = async (e) => {
     if (e) e.preventDefault();
+    if (regra && !textoRegra.trim()) { setErro({ campo: 'regra', message: 'Escreva a regra ou desmarque a opção acima.' }); irParaRegra(); return; }
     setOcupado(true); setErro(null);
     try {
-      if (alvo.texto) await fazer({ acao: 'editar', item: alvo.texto, dados: { valor: v.valor } });
+      if (corrigiu.current) { /* segunda tentativa: não repete a correção */ }
+      else if (alvo.texto) await fazer({ acao: 'editar', item: alvo.texto, dados: { valor: v.valor } });
       else if (def) await fazer({ acao: 'editar', item: alvo.campo.id, dados: def.forma === 'lista' ? { itens: v.valor.split('\n') } : def.forma === 'pontos' ? { itens: v.itens } : { valor: v.valor } });
       else {
         const dados = Object.fromEntries(CAMPOS[letra].map(([c]) => [c, v[c] || '']));
         if (letra === 'o') dados.tipo = v.tipo;
         await fazer(alvo.novo ? { acao: 'adicionar', item: letra, dados } : { acao: 'editar', item: alvo.item.id, dados });
       }
-      if (regra && textoRegra.trim()) { await post('regras', { texto: textoRegra, modulo: r.modulo, origem: 'correcao' }); app.avisar('Correção salva e regra criada'); }
+      corrigiu.current = true;
+      if (regra) { await post('regras', { texto: textoRegra, modulo: r.modulo, origem: 'correcao' }); app.avisar('Correção salva e regra criada'); }
       aoFechar();
     } catch (x) { setErro(x); }
     setOcupado(false);
@@ -232,7 +244,7 @@ function Editor({ alvo, r, aoFechar, fazer, demonstracao }) {
   const titulo = alvo.texto ? (alvo.texto === 'titulo' ? 'Mudar o título' : 'Editar o resumo') : def ? def.rotulo : alvo.novo ? TITULO_NOVO[letra] : 'Corrigir';
   const mexido = alvo.item && alvo.item.estado !== 'ia';
   return html`<${Dialogo} aberto aoFechar=${aoFechar} titulo=${titulo} pe=${html`${alvo.item && (mexido ? html`<${Botao} tipo="limpo" icone="desfazer" disabled=${ocupado} onClick=${desfazer}>Voltar ao original<//>` : html`<${Botao} tipo="limpo" icone="lixeira" disabled=${ocupado} onClick=${descartar}>Descartar<//>`)}<${Botao} tipo="forte" ocupado=${ocupado} onClick=${salvar}>Salvar<//>`}>
-    <form class="formulario" onSubmit=${salvar} ref=${primeiro}>
+    <form class="formulario" onSubmit=${salvar}>
       ${alvo.texto ? html`<${Campo} rotulo=${alvo.texto === 'titulo' ? 'Título' : 'Resumo'} linhas=${alvo.texto === 'resumo' ? 5 : undefined} value=${v.valor || ''} onInput=${mudar('valor')} maxlength=${alvo.texto === 'titulo' ? 70 : 700}/>`
         : def ? (def.forma === 'opcao' ? html`<${Campo} rotulo=${def.rotulo} value=${v.valor} onChange=${mudar('valor')} opcoes=${Object.entries(def.opcoes).map(([id, nome]) => ({ id, nome }))}/>`
           : def.forma === 'pontos' ? html`${(v.itens || []).map((it, k) => html`<fieldset key=${k} class="ponto-edicao"><legend class="t-menor t-3a">Item ${k + 1}</legend>${Object.entries(def.partes).map(([c, rot]) => html`<${Campo} key=${c} rotulo=${rot} value=${it[c] || ''} maxlength="300" onInput=${(e) => setV({ itens: v.itens.map((y, j) => (j === k ? { ...y, [c]: e.target.value } : y)) })}/>`)}
@@ -240,8 +252,8 @@ function Editor({ alvo, r, aoFechar, fazer, demonstracao }) {
           : html`<${Campo} rotulo=${def.rotulo} linhas=${def.forma === 'linha' ? undefined : def.forma === 'lista' ? 6 : 5} value=${v.valor || ''} onInput=${mudar('valor')} maxlength=${def.forma === 'linha' ? 120 : 900} ajuda=${def.forma === 'lista' ? 'Um item por linha.' : ''}/>`)
         : html`${letra === 'o' && html`<${Campo} rotulo="Tipo" value=${v.tipo} onChange=${mudar('tipo')} opcoes=${Object.entries(m.tipos).map(([id, t]) => ({ id, nome: t.nome }))}/>`}
           ${CAMPOS[letra].map(([c, rot, max, linhas]) => html`<${Campo} key=${c} rotulo=${rot} name=${c} linhas=${linhas} value=${v[c] || ''} onInput=${mudar(c)} maxlength=${max} erro=${erro && erro.campo === c ? erro.message : ''}/>`)}
-          ${!demonstracao && ['e', 'c', 'o'].includes(letra) && html`<label class="marcar"><input type="checkbox" checked=${regra} onChange=${(e) => { setRegra(e.target.checked); if (e.target.checked && !textoRegra) setTextoRegra(sugerir()); }}/><span>Criar uma regra com isto<small>A IA leva a regra em conta nas próximas análises de ${m.nome}. Você pode apagar quando quiser.</small></span></label>
-            ${regra && html`<${Campo} rotulo="Regra" linhas=${2} value=${textoRegra} onInput=${(e) => setTextoRegra(e.target.value)} maxlength="300"/>`}`}`}
+          ${!demonstracao && ['e', 'c', 'o'].includes(letra) && html`<label class="marcar"><input type="checkbox" checked=${regra} onChange=${(e) => { setRegra(e.target.checked); if (e.target.checked) { setTextoRegra(sugerir()); irParaRegra(); } }}/><span>Criar uma regra com isto<small>A IA leva a regra em conta nas próximas análises de ${m.nome}. Você pode apagar quando quiser.</small></span></label>
+            ${regra && html`<${Campo} rotulo="Regra" linhas=${3} name="regra" value=${textoRegra} onInput=${(e) => { setTextoRegra(e.target.value); setErro(null); }} maxlength="300" placeholder=${EXEMPLO_DE_REGRA[r.modulo]} erro=${erro && erro.campo === 'regra' ? erro.message : ''}/>`}`}`}
       <${ErroGeral} erro=${erro}/>
       <button type="submit" hidden></button>
     </form><//>`;

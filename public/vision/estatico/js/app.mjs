@@ -106,7 +106,7 @@ function App() {
   const [cena, setCena] = useState(null);                  // o que está desenhado: só troca quando a tela nova está pronta
   const [falha, setFalha] = useState(null);
   const [avisos, setAvisos] = useState([]);
-  const primeira = useRef(true);
+  const primeira = useRef(true), caixaDeAvisos = useRef(null);
   const rota = acharRota(local.caminho);
 
   const app = {
@@ -156,6 +156,13 @@ function App() {
     const m = document.getElementById('conteudo'); if (m) m.focus({ preventScroll: true });
   }, [cena && cena.caminho]);
 
+  // os avisos ficam por cima de tudo, inclusive das janelas abertas (onde o navegador sabe fazer isso)
+  useEffect(() => {
+    const c = caixaDeAvisos.current;
+    if (!c || !c.showPopover) return;
+    try { if (c.matches(':popover-open')) c.hidePopover(); if (avisos.length) c.showPopover(); } catch { /* fica onde está */ }
+  }, [avisos]);
+
   let corpo;
   const { Tela, rota: r } = cena || {};
   if (falha) corpo = html`<main class="acesso"><${Marca}/><${ErroDeTela} erro=${falha} tentar=${() => location.reload()}/></main>`;
@@ -166,7 +173,8 @@ function App() {
     corpo = r.moldura ? html`<${Moldura} atual=${r.moldura} app=${app}>${tela}<//>` : tela;
   }
   return html`<${Contexto.Provider} value=${app}>${corpo}
-    <div class="avisos" role="status" aria-live="polite">${avisos.map((a) => html`<p key=${a.id} class=${'avisos__um avisos__um--' + a.tipo}><${Icone} nome=${a.tipo === 'alerta' ? 'alerta' : 'certo'}/>${a.texto}</p>`)}</div>
+    <div class="so-leitor" role="status" aria-live="polite">${avisos.map((a) => html`<p key=${a.id}>${a.texto}</p>`)}</div>
+    <div class="avisos" ref=${caixaDeAvisos} popover="manual" aria-hidden="true">${avisos.map((a) => html`<p key=${a.id} class=${'avisos__um avisos__um--' + a.tipo}><${Icone} nome=${a.tipo === 'alerta' ? 'alerta' : 'certo'}/>${a.texto}</p>`)}</div>
   <//>`;
 }
 

@@ -356,9 +356,10 @@
   // o logo/nome volta ao começo do catálogo (fecha o que estiver aberto) e links "#" ficam na própria página.
   document.addEventListener('click', function (e) {
     var a = e.target.closest('a[href]');
-    if (!a || !LOJA || e.ctrlKey || e.metaKey) return;
+    if (!a || e.ctrlKey || e.metaKey) return;
     if (a.id === 'logo') {
       e.preventDefault();
+      if (!LOJA && CAMINHO && CAMINHO !== '3d') { location.href = '/3d'; return; }   // no cadastro, o logo volta à página do MenuReal 3D
       $$('dialog[open]').forEach(function (d) { try { fecharDialogo(d); } catch (er) { d.close(); } });
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -572,6 +573,7 @@
     if (nota) nota.hidden = true;          // as explicações agora ficam no "Como usar" (?)
     $('#landing').hidden = !!LOJA;
     $('#landing-fim').hidden = !!LOJA;
+    var rv = $('#rodape-vision'); if (rv) rv.hidden = !!LOJA;   // só na página do MenuReal 3D: o cliente de uma loja não é levado para outro produto
     document.body.classList.toggle('pagina-inicial', !LOJA);
     $('.hero').hidden = !LOJA;
     var aberto = estaAberto(p) && !p.pedido.pausado;

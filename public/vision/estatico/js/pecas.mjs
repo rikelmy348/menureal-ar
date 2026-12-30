@@ -1,7 +1,7 @@
 /* =========================================================================
    Menu Real Vision: peças da interface
    ========================================================================= */
-import { html, useEffect, useId, useRef, useState } from '../vendor/preact.mjs';
+import { html, useEffect, useId, useLayoutEffect, useRef, useState } from '../vendor/preact.mjs';
 import { Icone } from './foto-marcada.mjs';
 import { copiar } from './texto.mjs';
 import { useApp } from './nucleo.mjs';
@@ -44,19 +44,27 @@ export function Aviso({ tipo = 'voce', icone = tipo === 'ok' ? 'certo' : 'alerta
 }
 
 /** Janela: folha que sobe no celular, caixa no centro no computador. */
+let janelas = 0;                                              // quantas estão abertas (uma pode abrir por cima da outra)
 export function Dialogo({ aberto, aoFechar, titulo, children, pe, largo = false, classe = '' }) {
   const ref = useRef(null), id = useId();
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current;
-    if (!d) return undefined;
-    if (aberto && !d.open) d.showModal();
-    if (!aberto && d.open) {
-      d.close();
-      // o botão que abriu a janela pode ter sumido ou travado: o foco vai para o conteúdo, não para o topo da página
-      requestAnimationFrame(() => { const f = document.activeElement; if (!f || f === document.body || f.classList.contains('pular')) { const c = document.getElementById('conteudo'); if (c) c.focus({ preventScroll: true }); } });
-    }
-    document.documentElement.classList.toggle('sem-rolagem', Boolean(aberto));
-    return () => document.documentElement.classList.remove('sem-rolagem');
+    if (!aberto || !d) return undefined;
+    const quemAbriu = document.activeElement;
+    if (!d.open) d.showModal();
+    janelas++;
+    document.documentElement.classList.add('sem-rolagem');
+    return () => {
+      if (d.open) d.close();
+      if (!--janelas) document.documentElement.classList.remove('sem-rolagem');
+      // devolve o foco para quem abriu a janela; se ele sumiu ou travou, para o conteúdo (e não para o topo da página)
+      requestAnimationFrame(() => {
+        const f = document.activeElement;
+        if (f && f !== document.body && !f.classList.contains('pular')) return;
+        const volta = quemAbriu && quemAbriu !== document.body && quemAbriu.isConnected && !quemAbriu.disabled ? quemAbriu : document.getElementById('conteudo');
+        if (volta) volta.focus({ preventScroll: true });
+      });
+    };
   }, [aberto]);
   if (!aberto) return html`<dialog ref=${ref} class="dialogo"></dialog>`;
   return html`<dialog ref=${ref} class=${'dialogo ' + (largo ? 'dialogo--largo ' : '') + classe} aria-labelledby=${id} onCancel=${(e) => { e.preventDefault(); aoFechar(); }}
