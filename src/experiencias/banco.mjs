@@ -233,3 +233,8 @@ export async function numeros(env, slug, codigo, dias = 30) {
   for (const l of results) { if (l.tipo === 'ponto') r.pontos[l.chave.slice(codigo.length + 1)] = l.n; else if (nome[l.tipo]) r[nome[l.tipo]] = l.n; }
   return r;
 }
+/** Para o dono da plataforma: leituras de todas as lojas, por mês. */
+export async function usoDeTodas(env) {
+  const { results } = await env.DB.prepare('SELECT mes, sum(n) AS n, count(DISTINCT loja) AS lojas, sum(entrada) AS entrada, sum(saida) AS saida FROM uso_ia GROUP BY mes ORDER BY mes DESC LIMIT 6').all();
+  return results;
+}

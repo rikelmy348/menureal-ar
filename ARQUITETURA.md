@@ -1,25 +1,32 @@
-# MenuReal 3D — arquitetura
+# MenuReal — arquitetura
 
-Plataforma SaaS em que qualquer loja de produtos físicos transforma fotos em produtos 3D
-interativos e publica numa vitrine própria (`menureal.com.br/nome-da-loja`).
+Plataforma SaaS em que qualquer empresa transforma fotos de produtos em páginas interativas
+(`menureal.com.br/p/…`), com 3D quando existe, e publica numa vitrine própria (`menureal.com.br/nome-da-loja`).
 
 ## 1. Visão geral
 
 ```
-Navegador (cliente da loja e lojista)
-  public/index.html + app.js + style.css     página inicial, vitrine, visualizador 3D, painel, assistente
-  <model-viewer> 4.4.0                       3D (girar, zoom, tela cheia) e realidade aumentada
+Navegador
+  /p/<codigo>            página interativa do produto      public/assets/exp/
+  /painel                painel de produtos e pontos       public/assets/painel/
+  /  e  /<loja>          página inicial, vitrine e         public/index.html + app.js + style.css
+                         configurações da loja
+  <model-viewer> 4.4.0   3D (girar, zoom) e realidade aumentada
         │  /api/*
         ▼
 Cloudflare Worker (src/worker.mjs)
+  src/experiencias/                           páginas interativas (dados, fotos, IA, página pública)
+  src/ia/                                     camada de provedores de IA que leem fotos
   src/api/*.mjs                               uma rota por assunto (cardápio, contas, modelo-3d…)
   src/lib/provedores-3d/                      camada de provedores de geração 3D (foto → GLB)
         │                    │                        │
         ▼                    ▼                        ▼
-  D1 (SQLite)            KV "MODELOS"            Provedor externo (hoje: Meshy)
-  lojas, produtos,       arquivos .glb, fotos    gera o modelo de forma assíncrona
-  gerações, uso, planos  (até 25 MB cada)
+  D1 (SQLite)            KV "MODELOS"            Provedores externos
+  lojas, produtos,       arquivos .glb, fotos    Anthropic ou OpenAI (leitura de fotos)
+  experiencias, planos   (até 25 MB cada)        Meshy (3D por fotos)
 ```
+
+Não há etapa de build: o que está em `public/` é o que o navegador baixa.
 
 ## 2. Contas e separação entre lojas
 
@@ -30,7 +37,56 @@ Cloudflare Worker (src/worker.mjs)
 - O dono da plataforma usa o código mestre `MENUREAL_CODIGO` (variável secreta na Cloudflare).
 - Limites de tentativas (login, cadastro, recuperação) na tabela `limites`.
 
-## 3. Criação de produto 3D (foto → vitrine)
+## 3. Página interativa do produto
+
+### Dados
+- Tabela `experiencias`: uma linha por produto (`loja` + `produto`), com o `codigo` do link.
+- Três versões do conteúdo na mesma linha:
+  - `rascunho`: o que a loja está editando. Salva sozinho.
+  - `publicado`: o que o cliente vê. Só muda no botão **Publicar**.
+  - `base`: nome, preço e disponibilidade alterados no rascunho e ainda não publicados.
+- Nome, preço, estoque e 3D continuam na tabela `produtos`. A página sempre mostra os valores atuais da vitrine.
+- `versao` impede que duas abas sobrescrevam uma à outra: quem salva com versão antiga recebe aviso e escolhe.
+- `situacao`: `rascunho`, `publicada` ou `inativa` (fora do ar, sem perder nada).
+- As regras de tamanho e formato estão num arquivo só, `public/assets/exp/conteudo.mjs`, usado no servidor e no painel.
+
+### Fotos
+- O painel reduz cada foto em três tamanhos (2048, 1080 e 360 px) antes de enviar. O servidor confere os bytes,
+  retira localização e dados da câmera e grava no KV.
+- `foto.mjs → analisar()` descobre a cor do fundo e onde está o produto. Fundo liso: a página inteira assume aquela cor
+  e a borda da foto some. Fundo comum: a foto aparece como é.
+- Fotos que saíram do conteúdo são apagadas do KV na publicação seguinte.
+- Posição dos pontos: fração da largura e da altura da foto (0 a 1). Por isso caem no mesmo lugar em qualquer tela.
+
+### IA que lê fotos
+- `src/ia/index.mjs → perguntar()` é a única porta. Provedor novo: um arquivo com o mesmo formato, registrado em `PROVEDORES`.
+- `src/experiencias/ia.mjs` define o esquema JSON, as instruções e a conferência da resposta: caixa fora da foto, texto
+  longo, ponto repetido ou campo desconhecido são recusados ou corrigidos no servidor.
+- `semInvencao()` apaga frases com medida, potência, capacidade, preço, norma ou garantia que a loja não informou.
+  Esses assuntos voltam como perguntas para a loja responder.
+- Todo ponto da IA nasce como `sugestao`. O cliente só vê o que alguém conferiu.
+- Falha de chave, crédito ou permissão desliga o botão da IA e avisa; criar pontos à mão continua funcionando.
+  O dono testa a chave em **Equipe MenuReal → IA que lê as fotos**.
+
+### Página pública (`/p/<codigo>`)
+- `modelo.mjs` monta o HTML no servidor, com os textos de todos os pontos: abre rápido, aparece no Google e funciona sem
+  JavaScript. A imagem do link (WhatsApp, Instagram) é feita na publicação.
+- `explorador.mjs` conduz a foto com uma câmera (`camera.mjs`): cada ponto é uma parada e a régua leva de uma à outra.
+- `tresd.mjs` só baixa o 3D quando a pessoa pede. Sem modelo, o botão 3D não existe.
+- Eventos contados sem identificar ninguém: abriu, viu ponto, viu 3D, comprar, consultar, compartilhar.
+- `?v=vitrine` é a versão compacta usada na página inicial; `/p/previa` é a mesma página dentro do painel.
+
+### Painel (`/painel`)
+- Preact, sem build. `rascunho.mjs` cuida de salvar, desfazer e conflito; `aba-*.mjs` são as telas do editor.
+- Convive com o painel da vitrine: os dois podem estar abertos ao mesmo tempo. `app.js → juntarCatalogo()` compara o que
+  a pessoa mudou com o que está no servidor antes de salvar.
+
+### Segurança
+- Toda rota chama `autorizar()`; uma loja não lê nem altera página, foto ou número de outra (há teste para isso).
+- Páginas novas têm política de conteúdo própria (CSP): scripts, fontes, imagens e conexões só do próprio site.
+- Textos da loja entram na página sempre escapados; links só `https`; o WhatsApp é montado pelo servidor.
+
+## 4. Criação de produto 3D (foto → vitrine)
 
 1. O lojista toca em **Criar produto 3D** (painel → Visão geral, Produtos ou Modelos 3D).
 2. Escolhe o método:
@@ -58,7 +114,7 @@ Nenhuma parte da interface simula a IA: sem provedor configurado, o assistente a
 - **Para adicionar outro fornecedor:** crie `outro.mjs` com o mesmo formato, registre em `PROVEDORES`
   e defina `PROVEDOR_3D=outro`. Nenhuma outra parte do site muda.
 
-## 4. Planos, créditos e limites
+## 5. Planos, créditos e limites
 
 - Definição em `src/lib/banco.mjs` → `TIPOS_PLANO` (Fundador R$ 49, Loja R$ 99, Anual R$ 990), com:
   - `limite3d`: criações de 3D por fotos por mês (10 em todos; teste grátis: 2 no total);
@@ -71,26 +127,28 @@ Nenhuma parte da interface simula a IA: sem provedor configurado, o assistente a
   comprar o outro plano na Kiwify (ou o dono mudar no painel): o tipo do plano muda e os limites valem na hora.
   Não existe cobrança feita pelo próprio MenuReal.
 
-## 5. Arquivos e desempenho
+## 6. Arquivos e desempenho
 
 - GLB e fotos ficam no **KV** (nunca no banco). O banco guarda só o endereço (`api/arquivo/…`).
 - Modelos gerados passam por redução no navegador antes de publicar; arquivos enviados acima de 3 MB também.
 - Na vitrine, o `<model-viewer>` dos cartões usa `loading="lazy"` e `reveal="auto"`: o 3D só baixa quando o
   cartão aparece na tela. Celulares com pouca memória mostram a foto no cartão.
 
-## 6. O que falta configurar ou fazer (precisa de conta ou de decisão)
+## 7. O que falta configurar ou fazer (precisa de conta ou de decisão)
 
 | Item | Situação | O que fazer |
 |---|---|---|
+| Chave da IA que lê fotos | Usa `ANTHROPIC_API_KEY` ou `OPENAI_API_KEY` | Cadastrar uma chave com créditos e testar em **Equipe MenuReal → IA que lê as fotos** (passo a passo no README, seção 0). |
 | Chave do provedor 3D | Usa `MESHY_API_KEY` (já existente) | Conferir na Cloudflare → Workers → menureal-ar → Settings → Variables. |
 | API v1 da Meshy | **Deixa de funcionar em 15/03/2027** (aviso na documentação da Meshy) | Atualizar `meshy.mjs` para os endpoints v2 antes dessa data. |
 | Fila de processamento no servidor | Hoje o navegador acompanha e finaliza | Para finalizar sem ninguém com o painel aberto: Cloudflare Queues ou Cron chamando a finalização (Queues exige o plano pago de Workers). |
 | Arquivos maiores que 25 MB | KV aceita até 25 MB por arquivo | Migrar o armazenamento para o **R2** (ativar na conta Cloudflare e trocar `guardarModelo`/`lerModelo` em `comum.mjs`). |
-| Outro provedor de 3D | Estrutura pronta | Criar o arquivo do provedor (seção 3). |
+| Outro provedor de 3D | Estrutura pronta | Criar o arquivo do provedor (seção 4). |
 | Pagamentos | Kiwify (conta da responsável legal) | Nada muda; preços e checkout continuam na Kiwify. |
 
-## 7. Modelos da demonstração
+## 8. Modelos da demonstração
 
 Modelos reais com licença aberta (Khronos glTF Sample Assets): tênis (Shopify, CC BY 4.0), rádio e garrafa
 (Microsoft, CC0), móveis (Wayfair, CC BY 4.0 / CC0). Créditos em `public/assets/demo/CREDITOS.txt` e
-`public/assets/moveis/CREDITOS.txt`. Os preços da demonstração são fictícios.
+`public/assets/moveis/CREDITOS.txt`. As fotos de `public/assets/exp/demo/` foram geradas a partir desses modelos (créditos na mesma pasta).
+Os preços da demonstração são fictícios.

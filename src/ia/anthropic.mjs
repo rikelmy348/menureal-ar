@@ -28,14 +28,16 @@ export default {
       ] }],
       output_config: { effort: esforco || 'medium', format: { type: 'json_schema', schema: esquema } }
     };
-    const enviar = () => fetch((env.IA_URL_ANTHROPIC || 'https://api.anthropic.com').replace(/\/+$/, '') + '/v1/messages', {
+    const enviar = (comWorkspace = true) => fetch((env.IA_URL_ANTHROPIC || 'https://api.anthropic.com').replace(/\/+$/, '') + '/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': env.ANTHROPIC_API_KEY.trim(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json',
-        ...(workspace ? { 'anthropic-workspace-id': workspace } : {}) },
+        ...(workspace && comWorkspace ? { 'anthropic-workspace-id': workspace } : {}) },
       body: JSON.stringify(corpo),
       signal: AbortSignal.timeout(tempo)
     });
     let r = await enviar();
+    // ANTHROPIC_WORKSPACE_ID que não combina com a chave: chave presa a um workspace funciona sem ele
+    if (workspace && [400, 401, 403].includes(r.status) && /workspace/i.test((await lerErro(r.clone())).mensagem)) r = await enviar(false);
     if (r.status === 400) {
       const e = await lerErro(r);
       if (!/effort/i.test(e.mensagem)) throw traduzir(400, e);
@@ -60,8 +62,9 @@ async function lerErro(r) {
 }
 function traduzir(status, e) {
   const tec = `Anthropic ${status} ${e.tipo}: ${e.mensagem}`;
-  if (status === 401) return new ErroIA('chave_invalida', tec);
+  if (status === 401 && !/workspace/i.test(e.mensagem)) return new ErroIA('chave_invalida', tec);
   if (status === 402 || /credit balance|billing/i.test(e.mensagem)) return new ErroIA('sem_saldo', tec);
+  if (/workspace/i.test(e.mensagem)) return new ErroIA('sem_workspace', tec);
   if (status === 403) return new ErroIA('sem_permissao', tec);
   if (status === 404) return new ErroIA('modelo_inexistente', tec);
   if (status === 429) return new ErroIA('limite_provedor', tec);

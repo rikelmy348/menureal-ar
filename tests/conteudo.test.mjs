@@ -196,3 +196,16 @@ test('foto: tipo pelos bytes e sem a localização do celular', () => {
   const b = jpeg(800, 600, { exif: true }), limpa = semMetadados(b);
   assert.ok(Buffer.from(b).includes('GPS-LATITUDE')); assert.ok(!Buffer.from(limpa).includes('GPS-LATITUDE')); assert.equal(lerCabecalho(limpa).largura, 800);
 });
+
+// --- chave da IA ------------------------------------------------------------
+test('chave da Anthropic: workspace que falta é explicado; workspace errado não derruba a IA', async () => {
+  const { iniciarIAFalsa } = await import('./apoio/ia-falsa.mjs'), { perguntar } = await import('../src/ia/index.mjs'), { COMO_RESOLVER, DE_CONFIGURACAO } = await import('../src/ia/erros.mjs'), ia = await iniciarIAFalsa();
+  try {
+    const env = { ANTHROPIC_API_KEY: 'x', IA_URL_ANTHROPIC: ia.url }, pedir = (mais) => perguntar({ ...env, ...mais }, { imagens: [], esquema: { type: 'object', properties: { forma: {} } }, montar: () => ({ sistema: '', texto: 'oi' }), conferir: (x) => x });
+    ia.estado.modo = 'chave_sem_workspace';
+    await assert.rejects(pedir({}), (e) => e.codigo === 'sem_workspace' && DE_CONFIGURACAO.includes(e.codigo) && /Scope/.test(COMO_RESOLVER[e.codigo]));
+    assert.equal((await pedir({ ANTHROPIC_WORKSPACE_ID: 'wrkspc_1' })).resultado.forma, 'circulo');
+    ia.estado.modo = 'workspace_errado'; ia.estado.pedidos.length = 0;
+    assert.equal((await pedir({ ANTHROPIC_WORKSPACE_ID: 'wrkspc_antigo' })).resultado.forma, 'circulo'); assert.equal(ia.estado.pedidos.length, 2);
+  } finally { await ia.parar(); }
+});

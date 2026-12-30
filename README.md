@@ -1,19 +1,71 @@
-# MenuReal 3D — seus produtos, em uma nova dimensão
+# MenuReal — uma fotografia, infinitas informações
 
-**Plataforma para qualquer loja de produtos físicos** (roupas e calçados, móveis, eletrônicos,
-decoração, acessórios, cosméticos, artigos esportivos…). O lojista tira uma foto, a plataforma
-transforma em 3D com um provedor de IA especializado, ele confere e publica na sua vitrine
-(`menureal.com.br/nome-da-loja`). O cliente gira, aproxima, abre em tela cheia, troca a cor
-(quando o 3D traz as cores), vê no espaço real pela câmera e pede pelo WhatsApp da loja.
+**Plataforma para qualquer empresa que vende produtos** (móveis e decoração, eletrônicos, roupas e
+acessórios, automóveis, equipamentos, beleza, supermercados…). A loja envia uma foto, a IA sugere os
+pontos interativos, a pessoa confere e publica. O cliente recebe um link, explora o produto parte por
+parte e compra ou pergunta pelo WhatsApp da loja, sem aplicativo e sem conta.
 
-Também dá para enviar o arquivo 3D pronto (.glb, da fábrica ou do projeto). As funções de medida
-(“Cabe no meu espaço?”, busca por medida, planejados, Raio-X) continuam disponíveis para qualquer loja.
+| Endereço | O que é |
+|---|---|
+| `menureal.com.br` | Página inicial, com demonstrações que funcionam |
+| `menureal.com.br/p/codigo-do-produto` | Página interativa de um produto |
+| `menureal.com.br/painel` | Painel da empresa: produtos, pontos, informações, 3D, prévia e publicação |
+| `menureal.com.br/nome-da-loja` | Vitrine da loja: catálogo, busca, 3D, pedido |
+| `menureal.com.br/nome-da-loja?painel=1` | Configurações da loja: visual, planos, equipe, etiquetas, QR code |
+
+O 3D continua: arquivo pronto (.glb ou .gltf) ou criado a partir de fotos por um provedor de IA. As funções
+de medida (“Cabe no meu espaço?”, busca por medida, planejados, Raio-X) seguem disponíveis para qualquer loja.
 
 **Arquitetura, planos, limites e o que falta configurar: veja [ARQUITETURA.md](ARQUITETURA.md).**
 
-Página inicial: apresentação para lojistas + **Vitrine Demonstração** com produtos reais de vários
-segmentos (Shopify, Wayfair e Microsoft via Khronos glTF Sample Assets — créditos em
-`public/assets/demo/CREDITOS.txt`). Preços da demonstração são fictícios.
+Os produtos das demonstrações usam modelos com licença aberta (créditos em `public/assets/demo/CREDITOS.txt` e
+`public/assets/exp/demo/CREDITOS.txt`). Nomes, textos e preços das demonstrações são fictícios, e a página avisa.
+
+---
+
+## 0. Página interativa do produto
+
+### Como a loja usa
+1. Em `/painel`, **Novo produto**: envia uma ou mais fotos, escreve o nome e, se quiser, preço e o que sabe do produto.
+2. A IA marca as partes visíveis e escreve título e texto de cada uma. Sem IA, os pontos são criados à mão.
+3. A pessoa confere: aceita, corrige, arrasta, apaga ou cria pontos (basta tocar na foto). Cada ponto pode ter
+   categoria, dados técnicos, foto de detalhe e ficar escondido.
+4. Completa informações, medidas, 3D e botões. A **prévia** é a mesma página que o cliente vê.
+5. **Publicar** cria o link `/p/…`. Mudanças depois disso ficam no rascunho até publicar de novo.
+
+### Ligar a IA que lê as fotos
+É preciso **uma** chave, da Anthropic ou da OpenAI, com créditos. Se houver as duas, uma cobre a falha da outra.
+
+1. Crie a chave e adicione créditos:
+   - Anthropic: https://platform.claude.com/settings/keys → *Create key*. Em **Scope**, escolha um workspace
+     (pode ser o *Default*). Na validade, prefira *Never* ou anote a data: vencida, a IA para.
+   - OpenAI: https://platform.openai.com/api-keys.
+2. Cloudflare → *Workers & Pages → menureal-ar → Settings → Variables and Secrets → Add*, tipo **Secret**.
+   Nunca coloque chaves no código nem mande por mensagem.
+3. Teste: página inicial → **Entrar → Equipe MenuReal** → código de acesso → **Ver lojas e planos** →
+   **IA que lê as fotos → Testar agora**. A tela diz se funcionou e, se não, o que corrigir.
+
+| Nome | Para quê |
+|---|---|
+| `ANTHROPIC_API_KEY` ou `OPENAI_API_KEY` | A chave. Pelo menos uma |
+| `ANTHROPIC_WORKSPACE_ID` | Só se a chave da Anthropic foi criada sem escolher um workspace |
+| `IA_PROVEDOR` | Opcional: `anthropic` ou `openai`, para escolher qual é tentada primeiro |
+| `IA_MODELO`, `IA_MODELO_RAPIDO` | Opcionais: trocam o modelo que lê fotos e o que escreve textos curtos |
+| `IA_ESFORCO` | Opcional: `low`, `medium` ou `high` |
+| `MESHY_API_KEY` | Criar 3D a partir de fotos (serviço separado) |
+
+Limites para a conta não disparar (em `src/experiencias/banco.mjs` e `rotas.mjs`): 60 leituras de foto por loja no
+mês, 15 no teste grátis, 12 por hora em cada loja e 300 por dia somando todas. Defina também um teto de gasto no
+site do provedor.
+
+### Testar no computador
+```bash
+npm install
+npx wrangler dev        # http://localhost:8787  (demonstrações em /p/demo-tenis, /p/demo-sofa e /p/demo-radio)
+npm test                # testes automáticos: regras do conteúdo, câmera, IA simulada, rotas, isolamento entre lojas
+```
+
+---
 
 > Histórico: o projeto passou por cardápio de comida e por um montador de açaí/sorvete
 > com animações. Isso foi **retirado** em out/2026 (mudança de foco para móveis) e
@@ -37,9 +89,13 @@ menureal-ar/
 │   │   ├── croissant.glb     12 × 7 × 5 cm
 │   │   ├── empada.glb         8 × 8 × 4 cm
 │   │   └── brigadeiro.glb     3 × 3 × 3 cm
-│   └── vendor/                      <model-viewer> 4.4.0 (reserva) e fonte Bricolage Grotesque
+│   ├── assets/exp/                  página interativa do produto (também usada na prévia e no servidor)
+│   ├── assets/painel/               painel novo, em /painel
+│   └── vendor/                      <model-viewer> 4.4.0 (reserva), Preact e fonte Bricolage Grotesque
 ├── src/                             servidor (Cloudflare Worker)
 │   ├── worker.mjs                   entrada: /api/* vai para as funções, o resto para public/
+│   ├── experiencias/                páginas interativas: banco, fotos, IA, rotas e /p/…
+│   ├── ia/                          integração com a IA que lê fotos (Anthropic e OpenAI)
 │   ├── api/cardapio.mjs             cardápio de cada loja (GET público / PUT com login)
 │   ├── api/contas.mjs               dono da plataforma cria contas das lojas
 │   ├── api/entrar.mjs               login do estabelecimento (e-mail e senha)
@@ -53,6 +109,7 @@ menureal-ar/
 │   └── lib/comum.mjs                login (WebCrypto), escala e combo de GLB
 ├── wrangler.jsonc                   configuração da Cloudflare (site, banco, arquivos 3D)
 ├── package.json                     ferramenta de publicação (wrangler)
+├── tests/                           testes automáticos (npm test)
 ├── tools/gerar_modelos.py           gera os 6 GLBs (Python + numpy + Pillow)
 ├── tools/gerar_arquivo_unico.py     gera menureal-ar-arquivo-unico.html (tudo em um arquivo)
 └── README.md

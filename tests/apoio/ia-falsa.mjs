@@ -36,6 +36,8 @@ export async function iniciarIAFalsa() {
       if (modo === 'so_openai_fora') modo = anthropic ? 'normal' : 'fora_do_ar';
       if (modo === 'fora_do_ar') return erro(anthropic ? 529 : 503, 'overloaded_error', 'Overloaded');
       if (modo === 'chave_invalida') return erro(401, 'authentication_error', 'invalid x-api-key');
+      if (modo === 'chave_sem_workspace' && !req.headers['anthropic-workspace-id']) return erro(400, 'invalid_request_error', 'This API key is not scoped to a workspace, so this request must include the anthropic-workspace-id header with the ID of the workspace to use.');
+      if (modo === 'workspace_errado' && req.headers['anthropic-workspace-id']) return erro(400, 'invalid_request_error', 'The anthropic-workspace-id header does not match the workspace of this API key.');
       if (modo === 'sem_saldo') return anthropic ? erro(400, 'invalid_request_error', 'Your credit balance is too low to access the Anthropic API.') : erro(429, 'insufficient_quota', 'You exceeded your current quota');
       if (modo === 'recusa') return responder(200, anthropic ? { stop_reason: 'refusal', content: [], usage: { input_tokens: 900, output_tokens: 5 } } : { status: 'completed', output: [{ type: 'message', content: [{ type: 'refusal', refusal: 'não' }] }], usage: { input_tokens: 900, output_tokens: 5 } });
       const q = esquema.properties;

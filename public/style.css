@@ -1506,6 +1506,7 @@ dialog.folha::backdrop { background: rgba(10, 10, 12, .42); backdrop-filter: blu
    Página inicial 2026
    ========================================================================= */
 body.pagina-inicial main { max-width: 1180px; }
+body.pagina-inicial .filtros { position: static; }        /* na página inicial a busca é só da demonstração: não acompanha preços e perguntas */
 .landing { padding-top: 8px; }
 .lx-eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px 6px 10px; border: 1px solid var(--linha); border-radius: 999px; background: var(--superficie); font-size: 13px; font-weight: 550; color: var(--tinta-2); box-shadow: var(--sombra-1); }
 .lx-ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--limao); box-shadow: 0 0 0 3px color-mix(in srgb, var(--limao) 28%, transparent); }

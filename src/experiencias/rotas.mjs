@@ -15,7 +15,7 @@
 import { autorizar, ehMestre, lerSlug } from '../lib/comum.mjs';
 import { dentroDoLimite, lerConfig } from '../lib/banco.mjs';
 import { conferirPublicacao, novoId } from '../../public/assets/exp/conteudo.mjs';
-import { apagarProduto, buscar, contarIA, criar, listar, lojaPorSlug, mudarSituacao, numeros, paraEditar, publicar, salvar, usoDaIA } from './banco.mjs';
+import { LIMITE_IA, apagarProduto, buscar, contarIA, criar, listar, lojaPorSlug, mudarSituacao, numeros, paraEditar, publicar, salvar, usoDaIA, usoDeTodas } from './banco.mjs';
 import { MAX_FOTOS_POR_LEITURA, descreverPonto, descreverProduto, lerFotos } from './ia.mjs';
 import { conferirFoto, guardarFoto, lerParaIA, limparFotos, paraBase64 } from './fotos.mjs';
 import { anotarSaude, conferirSozinho, situacaoDaIA, testar } from '../ia/saude.mjs';
@@ -179,5 +179,5 @@ async function iaDoDono(req, env) {
   metodo(req, 'GET', 'POST');
   if (!ehMestre(req, env)) throw erro(401, 'codigo', 'Código de acesso incorreto.');
   if (req.method === 'POST') return responder({ teste: await testar(env) });
-  return responder({ ...estadoDaIA(env), situacao: await situacaoDaIA(env), teste: await lerConfig(env, 'ia_teste') });
+  return responder({ ...estadoDaIA(env), situacao: await situacaoDaIA(env), teste: await lerConfig(env, 'ia_teste'), uso: await usoDeTodas(env), limites: { ...LIMITE_IA, porDia: LEITURAS_POR_DIA } });
 }

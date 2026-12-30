@@ -4846,6 +4846,7 @@
     if (e.target.closest('#conta-codigo')) { novoCodigo(e.target.closest('#conta-codigo')); return; }
     if (e.target.closest('[data-copiar]')) { copiarTexto(e.target.closest('[data-copiar]').getAttribute('data-copiar')); return; }
     if (e.target.closest('#suporte-salvar')) { salvarSuporte(); return; }
+    if (e.target.closest('#ia-testar')) { carregarIADono(true); return; }
     var exl = e.target.closest('[data-excluir-loja]');
     if (exl) {
       var sx = exl.getAttribute('data-excluir-loja'), nx = exl.getAttribute('data-nome');
@@ -6487,6 +6488,7 @@
           (j.contas.length
             ? '<p class="mini">' + resumoContas(j.contas) + '</p><ul class="lojas">' + j.contas.map(htmlLojaDono).join('') + '</ul>'
             : '<p class="mini">Nenhum estabelecimento ainda.</p>') +
+          '<div class="nova-loja" id="ia-dono"><h4>IA que lê as fotos</h4><p class="mini">Conferindo…</p></div>' +
           htmlKiwifyDono(j) + htmlGeracoesDono(j) +
           '<div class="nova-loja" id="pedidos-demo"><h4>Pedidos de demonstração</h4><p class="mini">Carregando…</p></div>' +
           '<div class="nova-loja"><h4>Seu WhatsApp de suporte</h4>' +
@@ -6502,11 +6504,32 @@
             '<button class="btn btn--fantasma" type="button" id="lojas-atualizar">Atualizar lista</button></div>' +
           '</div>';
         carregarPedidosDemo();
+        carregarIADono();
         var nome = $('#nl-nome'), sl = $('#nl-slug');
         nome.addEventListener('input', function () { if (!sl.dataset.mexido) sl.value = slug(nome.value).slice(0, 40); });
         sl.addEventListener('input', function () { sl.dataset.mexido = '1'; });
       })
       .catch(function (e) { alvo.innerHTML = '<div class="ar-indisp" role="alert">' + esc(e.message) + '</div><button class="btn btn--sec btn--bloco" type="button" id="lojas-abrir">Tentar de novo</button>'; });
+  }
+  // A chave da IA funciona? Dá para testar daqui, sem abrir a Cloudflare. A chave em si nunca aparece.
+  function carregarIADono(testar) {
+    var alvo = $('#ia-dono'); if (!alvo) return;
+    if (testar) { var b = $('#ia-testar'); b.disabled = true; b.textContent = 'Testando… (até 1 minuto)'; }
+    var ler = function (metodo) { return fetch('api/experiencias/ia', { method: metodo, headers: cabecalhos(), cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status); return j; }); }); };
+    (testar ? ler('POST') : Promise.resolve()).then(function () { return ler('GET'); })
+      .then(function (j) { if ($('#ia-dono')) $('#ia-dono').innerHTML = htmlIADono(j); })
+      .catch(function (e) { if ($('#ia-dono')) $('#ia-dono').innerHTML = '<h4>IA que lê as fotos</h4><p class="ar-indisp" role="alert">' + esc(e.message) + '</p><button class="btn btn--sec" type="button" id="ia-testar">Tentar de novo</button>'; });
+  }
+  function htmlIADono(j) {
+    var t = j.teste, p = (j.provedores || [])[0], quando = t && t.em ? new Date(t.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+    return '<h4>IA que lê as fotos</h4>' +
+      (!j.ligada ? '<p class="ar-indisp">Falta a chave. Crie uma no site da Anthropic ou da OpenAI e salve na Cloudflare com o nome <code>ANTHROPIC_API_KEY</code> ou <code>OPENAI_API_KEY</code> (Workers → menureal-ar → Settings → Variables and Secrets → tipo Secret).</p>'
+        : t && t.ok ? '<p class="mini kiwify-ok">✓ Funcionando com ' + esc(p.nome) + '. Teste de ' + esc(quando) + ', resposta em ' + String(t.segundos).replace('.', ',') + ' s.</p>'
+        : t ? '<p class="ar-indisp" role="alert"><strong>Não está funcionando.</strong> ' + esc(t.resolver || 'Tente de novo em alguns minutos.') + '</p><details class="conta-det"><summary>Mensagem do provedor (' + esc(quando) + ')</summary><p class="mini">' + esc(t.mensagem || t.codigo) + '</p></details>'
+        : '<p class="mini">Chave cadastrada, ainda sem teste.</p>') +
+      (j.ligada ? '<button class="btn btn--sec" type="button" id="ia-testar">Testar agora</button>' : '') +
+      '<p class="mini">' + ((j.uso || []).length ? 'Leituras de foto: ' + j.uso.map(function (u) { return esc(u.mes.split('-').reverse().join('/')) + ', ' + u.n + (u.n === 1 ? ' leitura' : ' leituras') + ' em ' + u.lojas + (u.lojas === 1 ? ' loja' : ' lojas'); }).join('; ') + '. ' : '') +
+        'Limite: ' + j.limites.mes + ' por loja no mês, ' + j.limites.teste + ' no teste grátis e ' + j.limites.porDia + ' por dia somando todas.</p>';
   }
   // Gerações 3D de todas as lojas por mês (cada uma gasta créditos pagos do provedor)
   function htmlGeracoesDono(j) {
