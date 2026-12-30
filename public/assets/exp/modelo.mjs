@@ -261,6 +261,7 @@ export function pagina(d, { origem, caminho, previa = false, vitrine = false } =
 ${d.demo ? '' : metas.map(([k, n, v]) => `<meta ${k}="${n}" content="${esc(v)}">`).join('\n')}
 <link rel="icon" href="${d.loja.logo && !d.demo ? '/' + esc(d.loja.logo) : ICONE_DO_SITE}">
 <link rel="preload" href="/vendor/fontes/inter.woff2" as="font" type="font/woff2" crossorigin>
+<style>@view-transition{navigation:auto}</style>
 <link rel="stylesheet" href="/assets/exp/exp.css">
 ${['conteudo', 'modelo', 'camera', 'explorador'].map((m) => `<link rel="modulepreload" href="/assets/exp/${m}.mjs">`).join('')}
 ${google ? `<script type="application/ld+json">${semFechar(google)}</script>` : ''}
